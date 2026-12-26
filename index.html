@@ -158,8 +158,11 @@ h1{margin:0;line-height:0}
   #mode{padding-inline:8px}
   #start{width:clamp(165px,51dvh,272px);height:clamp(48px,14dvh,70px);font-size:clamp(18px,5.4dvh,28px);gap:7px}
 }
-#world{display:block;touch-action:none;width:100%;height:100%}
+#world{display:block;touch-action:none;-webkit-touch-callout:none;overscroll-behavior:none;width:100%;height:100%}
 #arena{background:#102e39;touch-action:none}
+#arena button,#arena button *{touch-action:none;-webkit-touch-callout:none}
+#arena button *{pointer-events:none}
+
 
 /* Both HUD rows use the same safe top origin, including during the boss phase. */
 #arena{
@@ -1738,17 +1741,17 @@ summary{min-height:48px;cursor:pointer;color:#b6e8ff;font-weight:750;padding:6px
     ['guard','迎擊前哨','首次擊倒菁英',5,'elites',1],
     ['twins','穿越雙關','單局擊倒 2 隻菁英',10,'mostElites',2],
     ['veteran','林道巡守','累計擊倒 20 隻菁英',25,'elites',20],
-    ['firstEvo','破繭','首次進化到第二階',5,'stage',1],
-    ['lastEvo','月下蛻變','首次進化到第三階',10,'finals',1],
-    ['fork','岔路相逢','累計選過兩種進化路線',10,'paths',2],
-    ['six','六脈歸一','火、冰、草三系的兩條路線都達到第三階',35,'routes',6],
+    ['firstEvo','破繭','首次升到 Lv.5',5,'stage',1],
+    ['lastEvo','月下蛻變','首次升到 Lv.9',10,'finals',1],
+    ['fork','岔路相逢','累計選過兩種招式路線',10,'paths',2],
+    ['six','六脈歸一','火、冰、草三系的兩條路線都升到 Lv.9',35,'routes',6],
     ['variety','百川匯流','單局取得 6 種不同的強化卡',10,'cards',6],
-    ['nine','九式皆通','用 9 種起始招式各達到第二階',30,'moves',9],
+    ['nine','九式皆通','用 9 種起始招式各升到 Lv.5',30,'moves',9],
     ['dash','踏風行','單局衝刺 10 次',10,'dashes',10],
     ['midnight','夜巡者','單局存活 60 秒',5,'seconds',60],
     ['dodge','葉不沾衣','連續 30 秒未受傷',15,'noHit',30],
     ['ghost','穿霧無痕','連續 60 秒未受傷',25,'noHit',60],
-    ['travel','三靈同行','火、冰、草三系都達到第二階',15,'families',3],
+    ['travel','三靈同行','火、冰、草三系都升到 Lv.5',15,'families',3],
     ['kit','行囊滿載','帶 6 種不同物品各存活 30 秒',20,'gear',6],
     ['victory','長夜破曉','首次擊倒首領',10,'wins',1],
     ['bosses','三戰三捷','擊敗 3 種不同的首領招式組合',20,'bosses',3],
@@ -1761,7 +1764,7 @@ summary{min-height:48px;cursor:pointer;color:#b6e8ff;font-weight:750;padding:6px
     ['引星','每局首次升級時，吸回場上全部掉落物。','firstEvo','magnet'],
     ['晨露','開局 20 秒後回復 15 點生命。','first','heart'],
     ['疾行','每局首次衝刺後立即恢復冷卻。','dash','dash'],
-    ['月盾','每局首次進化後獲得 4 秒無敵。','ghost','shield'],
+    ['月盾','每局升到 Lv.5 時獲得 4 秒無敵。','ghost','shield'],
     ['伏擊','首領登場時削去 5% 生命。','victory','swords'],
     ['餘燼','每局首次低於三成生命時，若仍存活，回復 20 點生命。','six','flame']
   ].map(([name,desc,key,icon])=>({name,desc,key,icon}));
@@ -1914,7 +1917,7 @@ summary{min-height:48px;cursor:pointer;color:#b6e8ff;font-weight:750;padding:6px
     return '<div class="jHelp">幫'+families[f]+'系夥伴挑一招帶進森林。</div>'+
       '<div class="jMoves jFam'+f+'">'+moveButtons+'</div>'+
       '<div class="jRouteTitle">'+active.name+'的進化路線</div>'+
-      '<div class="jHelp">升到 Lv.5 時二選一，Lv.9 沿原路線自動進化。</div>'+
+      '<div class="jHelp">Lv.5 選一條路線，Lv.9 自動強化招式。</div>'+
       '<div class="jPaths">'+routes+'</div>';
   }
   function showItems(pending){
@@ -3825,6 +3828,7 @@ const alt=()=>save.alt[initial()];
 const other=()=>g.attackType===Types.main[initial()]?alt():Types.main[initial()];
 const withType=(t,word='')=>icon(emblem[t])+word+Types.names[t];
 const custom=(i=chosen,tier=0)=>{
+  // The rescue companion keeps its base appearance through both skill upgrades.
   if(i===9)return 'M1-A';
   for(let k=tier+1;k>=1;k--){const code='H'+(i+1)+'-'+k;if(Pics.get(code))return code}
   return null;
@@ -3882,7 +3886,7 @@ $on('mode',()=>{save.hard=!save.hard;persist();refreshHero();if(!storageNotice()
 $on('journal',()=>Journal.open());$on('skin',()=>Pics.open());
 $on('element',()=>Types.open());
 function help(){
-  dialog('森林指南','<div class="guide"><p><b>拖著走，夥伴會自己攻擊。</b><br>撿亮晶晶升級。紅圈出現就離開，快被包圍時按衝刺。</p><p>40、80 秒有菁英。55 秒左右，進綠圈站滿 3 秒可以救夥伴。120 秒首領現身，打贏才過關。</p><p>第 5 級選路線，第 9 級再進化。看到「不太有效」就試試右下角換招！</p></div>'+
+  dialog('森林指南','<div class="guide"><p><b>拖著走，夥伴會自己攻擊。</b><br>撿亮晶晶升級。紅圈出現就離開，快被包圍時按衝刺。</p><p>40、80 秒有菁英。55 秒左右，進綠圈站滿 3 秒可以救夥伴。120 秒首領現身，打贏才過關。</p><p>' + (chosen===9?'救援夥伴在第 5 級選招式路線，第 9 級強化招式，外形不變。':'第 5 級選路線，第 9 級再進化。') + '看到「不太有效」就試試右下角換招！</p></div>'+
     '<div class="actions"><button id="typeHelp">'+icon('bolt')+'換備用招</button><button id="items">'+icon('book')+'裝備物品</button></div>'+
     '<p class="muted">已救援 '+save.rescues+' 次 · '+(save.rescues>=3?'小夥伴已加入營地':'累計 3 次可選牠出發')+'</p>'+
     '<details><summary>操作、畫面與存檔</summary><p>方向鍵或 WASD 移動，空白鍵衝刺，Q 換招，Esc 暫停。單指拖到按鈕上也能出招，滑回繼續走。</p>'+
@@ -3989,7 +3993,11 @@ function resize(){
   // On a short display put boss HP in the clock's second line at the transition.
   const bar=$('bossbar'), target=r.height<=820?$('clock').parentElement:arena;
   if(bar.parentElement!==target)target.append(bar);
-  world.width=Math.max(1,Math.round(r.width));world.height=Math.max(1,Math.round(r.height));stick=null;
+  // The WebView may resize as its toolbar changes during a finger drag.
+  // Client coordinates stay in CSS pixels. Only end/cancel should lift the stick.
+  const w=Math.max(1,Math.round(r.width)),h=Math.max(1,Math.round(r.height));
+  if(world.width!==w)world.width=w;
+  if(world.height!==h)world.height=h;
   paintNow()
 }
 function paintNow(){if(g)paintBattle(pen,g,world.width,world.height,stick)}
@@ -4021,20 +4029,31 @@ function loop(now){
   if(g.state==='dead'||g.state==='win'){finish();return}
   frame=requestAnimationFrame(loop)
 }
+// Keep the two milestone rewards even when there is no new form.
+function changesForm(t){
+  return chosen!==9||custom(chosen,t)!==custom(chosen,t-1);
+}
+function milestone(t){
+  const before=changesForm(t)?'<canvas id="old" width="148" height="148"></canvas><b>進化</b>':'';
+  return '<div class="evolve">'+before+'<canvas id="new" width="190" height="190"></canvas></div><div class="center sun" id="evoName"></div>';
+}
 function evolutions(){
-  const t=g.p.tier;
-  paint($('old'),heroSprite(t-1,0));paint($('new'),heroSprite(t,0));
-  $('evoName').textContent=heroName(chosen,t)+' · 第'+(t===1?'二':'三')+'階';
+  const t=g.p.tier, change=changesForm(t);
+  if(change)paint($('old'),heroSprite(t-1,0));
+  paint($('new'),heroSprite(t,0));
+  const caption=!change?(t===1?'選擇招式':'招式強化！'):
+    chosen===9?'最終型':(t===1?'第二階':'第三階');
+  $('evoName').textContent=heroName(chosen,t)+' · '+caption;
 }
 function level(){
   const p=g.p,move=Journal.moves[g.move];
   if(p.lv===5&&g.path===-1){
-    const evo='<div class="evolve"><canvas id="old" width="148" height="148"></canvas><b>進化</b><canvas id="new" width="190" height="190"></canvas></div><div class="center sun" id="evoName"></div>';
-    dialog('選一條進化路線',evo+'<div class="grid">'+['連射','重擊'].map((v,i)=>'<button class="card" id="road'+i+'"><b>'+icon(i?'swords':'bow')+v+'</b><strong>'+move.branches[i][0]+'</strong><span>'+Journal.pathEffects(g.move,i)[0]+'</span><span>第 9 級 · '+[['追著首領打','地上留火'],['穿透更多敵人','冰震緩速'],['定期雙倍飛葉','彈向另一隻']][initial()][i]+'</span></button>').join('')+'</div>','level',false);
+    const evo=milestone(p.tier);
+    dialog(chosen===9?'選一條招式路線':'選一條進化路線',evo+'<div class="grid">'+['連射','重擊'].map((v,i)=>'<button class="card" id="road'+i+'"><b>'+icon(i?'swords':'bow')+v+'</b><strong>'+move.branches[i][0]+'</strong><span>'+Journal.pathEffects(g.move,i)[0]+'</span><span>第 9 級 · '+[['追著首領打','地上留火'],['穿透更多敵人','冰震緩速'],['定期雙倍飛葉','彈向另一隻']][initial()][i]+'</span></button>').join('')+'</div>','level',false);
     evolutions();[0,1].forEach(i=>$on('road'+i,()=>{if(g.choosePath(i))level()}));return;
   }
   const t=p.tier;
-  const evo=p.lv===9?'<div class="evolve"><canvas id="old" width="148" height="148"></canvas><b>進化</b><canvas id="new" width="190" height="190"></canvas></div><div class="center sun" id="evoName"></div><p class="center">'+move.branches[g.path][1]+' · '+Journal.pathEffects(g.move,g.path)[1]+'</p>':'';
+  const evo=p.lv===9?milestone(t)+'<p class="center">'+move.branches[g.path][1]+' · '+Journal.pathEffects(g.move,g.path)[1]+'</p>':'';
   dialog('Lv.'+p.lv+'　選一個強化',evo+'<div class="grid">'+g.choices.map((a,i)=>'<button id="pick'+i+'" class="card"><b>'+icon(a.icon)+actionNames[a.id]+'<em>'+a.level+'級</em></b><span>'+a.desc+'</span></button>').join('')+'</div><div class="frozen">戰場暫停中，慢慢選</div>','level',false);
   if(evo)evolutions();
   g.choices.forEach((a,i)=>$on('pick'+i,()=>{
@@ -4065,9 +4084,9 @@ function pause(){
 function finish(){
   cancelFrame();resetInput();
   const r=Journal.settle(g,chosen),win=g.state==='win',t=g.p.tier;
-  const highlight=r.unlockedRescue?'新夥伴加入營地！':r.rescued?'救到了小夥伴！':win?'守住了森林！':t===2?'完成第三階進化！':g.elites?'擊退菁英！':'這次擊倒了 '+g.kills+' 隻！';
-  const next=r.unlockedRescue?'回營地試試新夥伴吧！':r.remainder?'再打 '+(5-r.remainder)+' 隻就多 1 顆星砂':!t?'下次試著進化到第 5 級':!win?'等紅圈出現再衝刺':'換個夥伴再來一次';
-  const sums=[['擊倒 '+g.kills+' 隻'+(r.previousRemainder?'，上局帶入 '+r.previousRemainder+' 隻':''),r.kill],['首次進化',r.evo],['擊退首領',r.boss],['淘星袋',r.bonus],['首局禮',r.gift],...r.medals.map(v=>[v.name,v.reward])];
+  const highlight=r.unlockedRescue?'新夥伴加入營地！':r.rescued?'救到了小夥伴！':win?'守住了森林！':t===2?(chosen===9?heroName(chosen,t)+'的招式變強了！':'完成第三階進化！'):g.elites?'擊退菁英！':'這次擊倒了 '+g.kills+' 隻！';
+  const next=r.unlockedRescue?'回營地試試新夥伴吧！':r.remainder?'再打 '+(5-r.remainder)+' 隻就多 1 顆星砂':!t?'下次試著升到第 5 級':!win?'等紅圈出現再衝刺':'換個夥伴再來一次';
+  const sums=[['擊倒 '+g.kills+' 隻'+(r.previousRemainder?'，上局帶入 '+r.previousRemainder+' 隻':''),r.kill],[chosen===9?'升到第 5 級':'首次進化',r.evo],['擊退首領',r.boss],['淘星袋',r.bonus],['首局禮',r.gift],...r.medals.map(v=>[v.name,v.reward])];
   dialog(win?'冒險成功':'回營地休息一下','<div class="center"><canvas id="resultpic" width="180" height="180"></canvas><div id="highlight"></div><div class="muted">'+fmt(g.time)+'　·　Lv.'+g.p.lv+'　·　擊倒 '+g.kills+'</div><div class="income">'+icon('gem')+' +'+r.total+' 星砂</div>'+(r.medals.length?'<div>'+icon('trophy')+' '+r.medals[0].name+(r.medals.length>1?' 等 '+r.medals.length+' 個新成就':'')+'</div>':'')+'<p>'+next+'</p></div>'+
     (storageNotice()?'<p class="saveAlert" role="alert">進度還沒存好。回營地點存檔按鈕，重試或匯出。</p>':'')+
     '<div class="actions"><button id="homebtn">換夥伴</button><button class="gold" id="retry">再玩一次</button></div>'+
@@ -4076,12 +4095,23 @@ function finish(){
   $('highlight').textContent=highlight;paint($('resultpic'),heroSprite(t,0));tone(win?860:330,.21);$on('homebtn',camp);$on('retry',start)
 }
 $on('pause',pause);
+// Focus and visibility are different on touch hosts. Track actual input so
+// plugging a mouse into a tablet still gives desktop window-switch behavior.
+const coarse=window.matchMedia?.('(pointer: coarse)');
+let input=coarse?.matches?'touch':'desktop',touchUntil=0;
+function noteTouch(){input='touch';touchUntil=performance.now()+750}
+function desktopInput(){input='desktop';touchUntil=0}
+window.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='touch')noteTouch();
+  else if(e.pointerType==='mouse'||e.pointerType==='pen')desktopInput();
+},true);
 for(const [id,action] of [['swap',swap],['dash',dash]]){
   $(id).onpointerdown=e=>{e.preventDefault();action()};
   $(id).onclick=e=>{if(e.detail===0)action()}
 }
 const arrows={ArrowUp:'up',KeyW:'up',ArrowLeft:'left',KeyA:'left',ArrowDown:'down',KeyS:'down',ArrowRight:'right',KeyD:'right'};
 window.addEventListener('keydown',e=>{
+  desktopInput();
   if(e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.code==='Escape'&&!e.repeat){
     if(paused)resume();else if(playing())pause();else $('close')?.click();return;
@@ -4093,7 +4123,12 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>keys.delete(arrows[e.code]));
 world.addEventListener('pointerdown',e=>{
   if(!playing()||stick||e.button!==0)return;
-  world.setPointerCapture(e.pointerId);stick={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};actZone='';
+  const touch=e.pointerType==='touch';
+  if(touch&&e.cancelable)e.preventDefault();
+  stick={id:e.pointerId,touch,x:e.clientX,y:e.clientY,dx:0,dy:0};actZone='';
+  // Some hosts no longer allow explicit capture by the time the event arrives.
+  // Keep delivery on the canvas usable even then, and listen for release globally.
+  try{world.setPointerCapture(e.pointerId)}catch{}
 });
 world.addEventListener('pointermove',e=>{
   if(!playing()||stick?.id!==e.pointerId)return;
@@ -4107,10 +4142,44 @@ world.addEventListener('pointermove',e=>{
   const m=Math.hypot(stick.dx,stick.dy);
   if(m>62){stick.x=x-stick.dx*62/m;stick.y=y-stick.dy*62/m}
 });
-for(const name of ['pointerup','pointercancel','lostpointercapture'])world.addEventListener(name,e=>{if(e.pointerId===stick?.id){stick=null;actZone=''}});
+function liftStick(){
+  if(stick?.touch)noteTouch();
+  stick=null;actZone='';
+}
+function endPointer(e){if(stick?.id===e.pointerId)liftStick()}
+for(const name of ['pointerup','pointercancel'])window.addEventListener(name,endPointer,true);
+world.addEventListener('lostpointercapture',endPointer);
+// Constrain the native-gesture fallback to the playing surface. Camp lists
+// and scrollable dialogs retain their normal touch scrolling.
+// Steering and the two action controls dispatch via pointer events.
+// A touch release here needs no compatibility click or second-tap zoom.
+// Do not cancel native clicks on pause, sound, menus or scrolling dialogs.
+function guardCombatTap(e){
+  if(playing()&&e.cancelable)e.preventDefault();
+}
+for(const surface of [world,$('dash'),$('swap')]){
+  surface.addEventListener('touchend',guardCombatTap,{passive:false});
+  surface.addEventListener('dblclick',guardCombatTap);
+}
+world.addEventListener('touchmove',e=>{
+  if(playing()&&stick?.touch&&e.cancelable)e.preventDefault();
+},{passive:false});
+world.addEventListener('contextmenu',e=>{if(playing()&&stick?.touch)e.preventDefault()});
+for(const name of ['touchend','touchcancel'])window.addEventListener(name,e=>{
+  if(stick?.touch&&e.touches.length===0)liftStick();
+},{capture:true,passive:true});
 window.addEventListener('resize',resize);
 function safePause(){if(playing())pause();else resetInput()}
-window.addEventListener('blur',safePause);
+window.addEventListener('blur',()=>{
+  // iOS can briefly blur a still-visible page, even after pointercancel.
+  // Never queue a delayed pause that could fire in the next gesture or run.
+  if(!document.hidden && playing() && (stick?.touch ||
+      (input==='touch' && (coarse?.matches || performance.now()<touchUntil)))){
+    keys.clear();return;
+  }
+  safePause();
+});
+window.addEventListener('pagehide',safePause);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)safePause()});
 })();
 </script>

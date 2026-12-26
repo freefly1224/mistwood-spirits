@@ -1,0 +1,109 @@
+#panel.journal{
+  width:min(760px,100%);max-height:min(92dvh,850px);height:min(92dvh,850px);
+  padding:20px 22px 12px;overflow:hidden;display:flex;flex-direction:column;
+  --jBorder:#6592bc6b;--jLight:#d3e9ff;--jDark:#081939;
+}
+#panel.journal h2{margin:0 0 14px;padding:0 38px}
+.jTabs,.jSub,.jTop,.jProgress,.jItemFoot,.jSand{display:flex;align-items:center;gap:8px}
+.jTabs{gap:12px;flex:none}
+.jTabs button{flex:1;padding:6px}
+.jTabs [aria-pressed=true],.jBuy{background:linear-gradient(#ffe99b,#f6bc48);border-color:#fff1a8;color:#462a28}
+.jSub{justify-content:space-between;color:var(--jLight);padding:13px 3px 9px;border-bottom:1px solid var(--jBorder);font-size:15px;flex:none}
+.jSand{color:var(--gold);gap:5px;font-weight:800;white-space:nowrap}
+.jSand svg,.jItem button svg{width:18px;height:18px}
+.jBody{min-height:0;min-width:0;flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;touch-action:pan-y;color:var(--jLight);padding:0 8px 14px;margin:0 -8px;line-height:1.5;line-break:strict;overflow-wrap:anywhere;scroll-padding-block:8px}
+.jHelp{margin:11px 0;font-size:16px;line-height:1.5}
+.jLedger{display:flex;gap:10px;align-items:center;margin:12px 0;background:#112e4a;border:1px solid #5896a4;border-radius:12px;padding:10px 12px;font-size:16px}
+.jLedger svg{color:var(--mint)}
+.jLedger b{color:var(--gold)}
+.jLedger span{display:block;font-size:14px;margin-top:2px}
+.jMoves,.jPaths,.jItems,.jMedals,.jPowers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.jFam0{--hue:#ffb572}.jFam1{--hue:#82e9ff}.jFam2{--hue:#a7ec7a}
+.jMoves{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px;gap:14px}
+.jMove{display:flex;text-align:left;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;padding:12px;font-size:16px;font-weight:500}
+.jMove .jTop svg,.jMove b{color:var(--hue)}
+.jMove[aria-pressed=true]{border-color:var(--hue);background:linear-gradient(#245371,#173558);box-shadow:0 0 0 3px var(--jDark),0 5px 0 2px #040f30,inset 0 0 0 1px var(--hue)}
+.jTop{color:var(--white);font-size:17px;line-height:1.32;flex-wrap:wrap}
+.jTop small{font-size:14px;margin-left:auto;color:var(--mint);font-weight:800}
+.jTop svg{color:var(--gold)}
+.jRouteTitle{font-size:19px;color:var(--white);font-weight:900;margin-top:25px}
+.jRouteTitle+.jHelp{margin-top:5px}
+.jPath,.jItem,.jBadge,.jPower{display:flex;flex-direction:column;gap:7px;background:#0a2042;border:1px solid var(--jBorder);border-radius:12px;padding:14px;font-size:16px}
+.jPath .jTop b{color:var(--gold)}
+.jStep{display:flex;gap:10px;padding-top:9px;border-top:1px solid var(--jBorder)}
+.jStep>span{font-size:14px;color:var(--mint);font-weight:800;white-space:nowrap}
+.jStep strong{color:var(--white);font-size:16px}
+.jItemFoot{margin-top:auto;justify-content:flex-end}
+.jItemFoot button,.jPower button{margin:3px 1px 4px;padding:7px 12px;font-size:15px;min-width:85px}
+.jItem .jPixel{width:39px;height:39px;filter:drop-shadow(0 2px 0 #061330)}
+.jItem .jTop{gap:11px}
+.jActive{background:linear-gradient(142deg,#174a5a,#143254);border-color:var(--mint)}
+.jActive .jTop small{color:var(--mint)}
+.jItem button:disabled,.jPower button:disabled{opacity:.78;background:#15294b;border-color:#37547a;color:#c1d4ec;box-shadow:none}
+.jGroup{margin:15px 0 10px}
+.jGroup b{font-size:18px}
+.jGroup small{color:var(--jLight)}
+.jSection{margin-top:10px}
+.jSection summary{cursor:pointer;min-height:46px;border-radius:10px;border:1px solid var(--jBorder);background:#12345a;margin:0 0 8px;padding:8px 12px;list-style:none}
+.jSection summary::-webkit-details-marker{display:none}
+.jSection summary:focus-visible{outline:3px solid white;outline-offset:1px}
+.jSection summary::after{content:'＋';font-size:18px;color:var(--mint);font-weight:900}
+.jSection[open] summary::after{content:'－'}
+.jMedals{gap:9px}
+.jBadge{gap:5px;padding:12px}
+.jBadge.jDone{background:#14334c;border-color:#4f9e9a}
+.jBadge.jDone .jTop b{color:#9cffea}
+.jMissing,.jUnlock{font-size:14px;color:#acc8ee}
+.jUnlock{color:#ffe192}
+.jProgress{font-size:14px;font-variant-numeric:tabular-nums;margin-top:auto;padding-top:4px;white-space:nowrap}
+.jProgress>div{overflow:hidden;border-radius:6px;background:#040f2a;height:7px;flex:1}
+.jProgress>div span{display:block;height:100%;background:linear-gradient(90deg,#5686fd,#80cfff)}
+.jDone .jProgress{color:var(--mint)}
+.jDone .jProgress>div span{background:linear-gradient(90deg,#29a090,var(--mint))}
+.jPower button{align-self:flex-end;margin-top:auto}
+.jPower .jMissing{margin-top:auto}
+.jPower:not(.jActive) .jTop small{color:#b8cfee}
+.jPowers{margin-bottom:18px}
+@media(max-width:660px){
+  #panel.journal{padding:15px 14px 11px}
+  .jMoves{grid-template-columns:1fr;gap:12px}
+  .jMove{gap:3px;padding:9px 12px}
+  .jBody{padding:0 7px 12px}
+  .jPath,.jItem,.jPower{padding:11px}
+  .jTop{font-size:16px;gap:6px}
+  .jTabs button{gap:6px;font-size:15px}
+  .jTabs button svg{width:20px;height:20px}
+  .jTabs{gap:10px}
+  .jPaths,.jItems,.jPowers{gap:9px}
+  .jStep{display:block}
+  .jStep>span{display:block}
+}
+@media(max-width:510px) {
+  .jPaths,.jItems,.jPowers,.jMedals{grid-template-columns:1fr}
+  .jStep{display:flex}
+  .jPower,.jItem{gap:4px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px}
+  .jPower>.jTop,.jItem>.jTop,.jPower>.jMissing,.jItem:has(.jBuy)>div{grid-column:1/-1}
+  .jItem .jPixel{width:32px;height:32px}
+  .jItemFoot button,.jPower button{min-width:65px;padding:6px 10px;align-self:center;margin-top:2px}
+  .jItemFoot button:disabled{font-size:14px;padding:5px 6px}
+  .jItemFoot{margin:auto 0}
+  .jItemFoot:has(.jBuy){grid-column:1/-1;margin:5px 2px 4px;justify-content:stretch}
+  .jItemFoot:has(.jBuy) button{flex:auto}
+  .jSub{font-size:14px}
+  .jLedger{padding:9px 10px;gap:8px}
+}
+@media(max-width:350px){
+  .jTabs button svg{display:none}
+}
+@media(max-height:490px) and (orientation:landscape){
+  #panel.journal{padding:10px 15px;max-height:94dvh;height:94dvh}
+  #panel.journal h2{font-size:18px;text-align:left;margin:4px 0 12px;padding:0}
+  .journal #close{top:6px}
+  .jSub{position:absolute;top:9px;right:68px;gap:20px;border:0;padding:4px}
+  .jBody{margin-top:10px;border-top:1px solid var(--jBorder)}
+  .jTabs{padding:0 4px}
+}
+@media(max-height:490px) and (orientation:landscape) and (max-width:500px){
+  .jSub{right:60px;gap:8px;font-size:14px}
+  .jSub b{max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}

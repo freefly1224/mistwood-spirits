@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>霧森靈獸 · Mistwood Spirits</title>
+<meta name="theme-color" content="#09163b">
+<meta name="description" content="選一隻靈獸，穿過月色下的森林，擊退獸潮與蝕月獸。">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="game.css">
+<link rel="stylesheet" href="pics.css"><link rel="stylesheet" href="journal.css"></head>
+<body>
+<main id="app">
+ <section id="home" aria-label="選擇夥伴">
+  <div id="lake"></div><div id="motes"></div>
+  <nav id="toolbar">
+   <button id="shop" aria-label="星砂工坊" title="星砂工坊"><i data-i="gem"></i><b id="bank">0</b><span class="word">星砂工坊</span><i data-i="plus"></i></button>
+   <div class="cluster">
+    <button id="journal" title="招式、物品與成就" aria-label="招式、物品與成就"><i data-i="trophy"></i><span class="word">冒險手冊</span></button><button id="skin" aria-label="匯入圖片" title="匯入圖片"><i data-i="picture"></i><span class="word">匯入圖片</span></button>
+    <button id="help" aria-label="遊戲指南" title="遊戲指南"><i data-i="book"></i></button>
+    <button class="sound" aria-label="音效開關"></button>
+   </div>
+  </nav>
+  <header>
+   <h1><canvas id="logo" width="410" height="116" aria-label="霧森靈獸">霧森靈獸</canvas></h1>
+   <div id="english" lang="en">MISTWOOD SPIRITS</div>
+  </header>
+  <div id="stage">
+   <button id="prev" aria-label="上一隻夥伴"><i data-i="chev"></i></button>
+   <div class="spot"><canvas id="hero" width="320" height="320"></canvas></div>
+   <button id="next" aria-label="下一隻夥伴"><i data-i="chev"></i></button>
+  </div>
+  <div id="choice">
+   <div id="detail" aria-live="polite"><div id="nameline"><button id="element" aria-label="屬性研究所，設定備用屬性" title="設定備用屬性"></button><strong id="cname"></strong></div><div id="desc"></div></div>
+   <div id="portraits" role="group" aria-label="選擇出戰靈獸"></div>
+   <div id="startrow"><button id="mode" aria-label="切換難度">一般</button><button id="start" class="gold"><i data-i="swords"></i>開始冒險</button></div>
+  </div>
+ </section>
+ <section id="arena" hidden aria-label="霧森戰場">
+  <canvas id="world"></canvas>
+  <div id="hud">
+   <div class="life"><canvas id="face" width="80" height="80"></canvas><div class="meter"><div><b id="lv">Lv.1</b><span id="hptext"></span></div><div class="bar"><div id="hp"></div></div><div class="bar xp"><div id="xp"></div></div></div></div>
+   <div class="clock"><strong id="clock">00:00</strong><div id="goal">02:00 首領現身</div></div>
+   <div class="cluster"><span id="kill"><i data-i="skull"></i><b id="kos">0</b></span><button class="sound" aria-label="音效開關"></button><button id="pause" title="暫停" aria-label="暫停"><i data-i="pause"></i></button></div>
+  </div>
+  <div id="bossbar" hidden><b></b><div class="bar"><div></div></div></div>
+  <button id="swap" title="切換屬性 Q"></button><div id="currentType"></div><div id="stats"></div><div id="hint" hidden role="status"></div>
+  <button id="dash" aria-label="衝刺" title="衝刺（空白鍵）"><i data-i="dash"></i><span>衝刺</span></button>
+ </section>
+ <div id="overlay" hidden><section id="panel" aria-modal="true" role="dialog" aria-labelledby="ptitle"></section></div>
+ <div id="toast" role="status" hidden></div>
+ <input id="picker" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+</main>
+<script src="spirits.js"></script><script src="foes.js"></script><script src="forest.js"></script>
+<script src="ui.js"></script><script src="types.js"></script><script src="pics.js"></script><script src="journal.js"></script><script src="combat.js"></script><script src="render.js"></script><script src="game.js"></script>
+</body>
+</html>

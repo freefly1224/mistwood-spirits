@@ -16,7 +16,7 @@
     if(!res.ok)throw Error();
     payload=new Uint8Array(await res.arrayBuffer());
     const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',payload));
-    if(Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('')!=='0d4352b7e2f7712513edee28a8c77ccf4c99e1ef96443aab0c8c50e35295ad0c')throw Error();
+    if(Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('')!=='7431e6e85c9f6490db302fbab84bacf3388aaea5c1bdefd929cd530bfccac8ae')throw Error();
   }catch{fail('森林資料尚未載入，請稍後再試。');return}
   let body;
   try{

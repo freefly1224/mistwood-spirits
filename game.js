@@ -76,7 +76,7 @@ function help(){
     '<details><summary>操作、畫面與存檔</summary><p>方向鍵或 WASD 移動，空白鍵衝刺，Q 換招，Esc 暫停。單指拖到按鈕上也能出招，滑回繼續走。</p>'+
     ['顯示傷害數字','減少閃光','受傷時震動'].map((label,i)=>'<label class="toggle">'+label+'<input type="checkbox" id="option'+i+'" '+(save[preferences[i]]?'checked':'')+'></label>').join('')+
     '<p class="muted">'+(storageNotice()?'無法持久儲存，關閉網頁會失去進度。':'進度存在本機。私人瀏覽或清除網站資料後可能消失。')+' 備份不包含匯入圖片。</p><div class="actions"><button id="backup">備份進度</button><button id="restore">還原備份</button></div><input id="restoreFile" hidden type="file" accept=".json"></details>'+
-    '<small class="muted">霧森靈獸 · 第 2 批試玩版</small>');
+    '<small class="muted">霧森靈獸 · 圖包試玩版</small>');
   $on('typeHelp',Types.open);$on('items',()=>Journal.open(1));
   preferences.forEach((k,i)=>$('option'+i).onchange=e=>{save[k]=e.target.checked;norm();persist()});
   $on('backup',()=>{
@@ -90,7 +90,8 @@ function help(){
       const r=JSON.parse(await file.text()),s=r.mistwood;
       if(r.version!==1||!s||!Number.isSafeInteger(s.bank)||s.bank<0||!s.journal||!Array.isArray(s.moves))throw Error();
       const val=n=>Number.isSafeInteger(n)&&n>=0?Math.min(1e9,n):0;
-      const clean={lastBoss:-1};for(const k of ['bank','rescues','chosen','killsRemainder'])clean[k]=val(s[k]);
+      const clean={lastBoss:[0,1,2].includes(s.lastBoss)?s.lastBoss:-1};
+      if(typeof s.lastElite==='string'&&/^E-[A-L]$/.test(s.lastElite))clean.lastElite=s.lastElite;for(const k of ['bank','rescues','chosen','killsRemainder'])clean[k]=val(s[k]);
       for(const k of ['hard','sound','vibrate','lowFx','numbers','firstGiftClaimed','practice'])clean[k]=!!s[k];
       for(const k of ['owned','moves','boosts','alt'])clean[k]=Array.isArray(s[k])?s[k].slice(0,16).map(val):[];
       clean.item=Number.isInteger(s.item)?s.item:-1;
@@ -145,7 +146,7 @@ function setupFoes(){
   g.variant=ids[Math.floor(Math.random()*ids.length)];
   const possible=['ABC','DEF','GHI'].map(a=>'B-'+a[g.variant]).filter(k=>Pics.get(k));
   const bossCode=possible.length?possible[Math.floor(Math.random()*possible.length)]:'B-'+'ABC'[g.variant];
-  let elite=0;
+  let elite=(choices.E.indexOf(save.lastElite)+1)%choices.E.length;
   g.onSpawn=e=>{
     if(e.kind===4)e.code=bossCode;
     else{
@@ -161,7 +162,11 @@ function event(kind,data){
     case 'evolve':g.p.types=defense();paint($('face'),heroSprite(g.p.tier,0));tone(785,.25);break;
     case 'hurt':if(save.vibrate&&navigator.vibrate)navigator.vibrate(26);break;
     case 'warning':message(data===120?'首領要來了！':'菁英快出現了！',2);break;
-    case 'elite':message('戴皇冠的是菁英！',2);break;
+    case 'elite':{
+      save.lastElite=data.code;persist();
+      const name=Pics.name(data.code);
+      message(name?'菁英出現了！ '+name:'戴皇冠的是菁英！',2);break;
+    }
     case 'eliteDown':message('打倒菁英，收回所有晶石！',1.8);tone(820);break;
     case 'boss':{
       save.lastBoss=g.variant;persist();$('bossbar').hidden=false;

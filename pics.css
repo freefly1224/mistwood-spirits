@@ -75,3 +75,7 @@
 #picedit .editactions button{padding:3px}
 #picedit .editactions button:last-child{background:#1b525b;border-color:#60f4cc;color:#acffec}
 #artSwitch{display:flex;margin:0 auto 16px;color:#92ffce}
+
+#picbox #picpack{width:100%;color:#08233c;border-color:#acffea;background:linear-gradient(#88f6d4,#55d8bc);box-shadow:inset 0 -3px #3bb399;font-size:16px}
+#packnote{margin:6px 0 12px;font-size:13px;color:#b9d8ec}
+#packnote[role=alert]{color:#ffcf93}

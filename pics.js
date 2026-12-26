@@ -42,7 +42,7 @@
   }
   const prefixed=/^(H[1-9]-[123]|M[1-4]-[A-O]|E-[A-L]|B-[A-I])(?:[_ -]+|$)/i;
   const stem=raw=>raw.replace(/\.[^.]*$/,'');
-  const filename=raw=>clean(stem(raw).replace(prefixed,''));
+  const filename=raw=>clean(stem(raw).replace(prefixed,'').replace(/_v\d+$/i,''));
   function decode(blob,code) {
     return new Promise((resolve,reject)=>{
       const img=new Image(),url=URL.createObjectURL(blob);
@@ -163,6 +163,99 @@
       }
     }
   }
+  // Only the local, flat 27-slot PNG pack is supported. No filesystem extraction.
+  const packInput=document.createElement('input');
+  packInput.type='file';packInput.hidden=true;packInput.accept='.zip,application/zip,application/x-zip-compressed';
+  packInput.setAttribute('aria-label','選擇 ZIP 圖包');multi.after(packInput);
+  const launch=/^(?:H[1-3]-[123]|M[1-4]-[ABC]|[EB]-[ABC])$/;
+  const crcTable=Uint32Array.from({length:256},(_,i)=>{
+    for(let b=0;b<8;b++)i=(i>>>1)^((i&1)?0xedb88320:0);
+    return i>>>0;
+  });
+  function crc(bytes){
+    let x=-1;
+    for(const byte of bytes)x=(x>>>8)^crcTable[(x^byte)&255];
+    return (~x)>>>0;
+  }
+  async function unpack(file){
+    const check=ok=>{if(!ok)throw Error('pack')};
+    check(file.size>=22&&file.size<=24*1024*1024);
+    const buffer=await file.arrayBuffer(),v=new DataView(buffer),bytes=new Uint8Array(buffer);
+    const word=p=>v.getUint16(p,true),long=p=>v.getUint32(p,true);
+    const end=bytes.length-22,start=long(end+16);
+    check(long(end)===0x06054b50&&!long(end+4)&&word(end+8)===27&&word(end+10)===27&&
+      start+long(end+12)===end&&!word(end+20));
+    const map=new Map(),decoder=new TextDecoder('utf-8',{fatal:true});
+    let local=0,central=start;
+    for(let n=0;n<27;n++){
+      check(central+46<=end&&local+30<=start&&long(central)===0x02014b50&&
+        long(local)===0x04034b50&&long(central+42)===local);
+      const size=long(central+24),len=word(central+28),begin=local+30+len,stop=begin+size;
+      check(size>=45&&size<=2097152&&stop<=start&&len>=7&&len<=128&&central+46+len<=end);
+      check(word(central+8)===0x800&&word(local+6)===0x800&&!word(central+10)&&!word(local+8)&&
+        !long(central+30)&&!word(central+34)&&!word(local+28)&&word(local+26)===len&&
+        long(central+20)===size&&long(local+18)===size&&long(local+22)===size);
+      const path=decoder.decode(bytes.subarray(central+46,central+46+len));
+      check(path===decoder.decode(bytes.subarray(local+30,begin)));
+      const parts=/^([A-Z][0-9]?-[A-Z0-9])_([\p{L}\p{N}\p{M} ·・_-]{1,32})\.png$/u.exec(path);
+      check(parts&&launch.test(parts[1])&&slots.has(parts[1])&&!map.has(parts[1])&&filename(path));
+      check(long(local+14)===long(central+16)&&crc(bytes.subarray(begin,stop))===long(local+14));
+      check(v.getUint32(begin)===0x89504e47&&v.getUint32(begin+4)===0x0d0a1a0a&&
+        v.getUint32(begin+8)===13&&v.getUint32(begin+12)===0x49484452&&
+        v.getUint32(begin+16)===512&&v.getUint32(begin+20)===512&&word(begin+24)===0x0608);
+      map.set(parts[1],{name:filename(path),blob:file.slice(begin,stop,'image/png')});
+      local=stop;central+=46+len;
+    }
+    check(central===end&&local===start&&map.size===27);
+    return map;
+  }
+  async function installPack(file){
+    if(!loaded||pending.size||progress||!document.getElementById('picbox'))return;
+    const close=document.getElementById('close');
+    const note=document.getElementById('packnote');
+    close.disabled=true;progress='檢查圖包中…';render();
+    let installed=false;
+    try{
+      const map=await unpack(file);
+      const overlap=[...map.keys()].filter(code=>pics.has(code)).length;
+      if(overlap&&!window.confirm('將替換 '+overlap+' 張現有自訂圖片。其他圖片、屬性設定和遊戲進度都會保留。要繼續嗎？'))return;
+      const staging=new Map(),rows=[];
+      for(const [code,{name,blob}] of map){
+        progress='載入圖包　'+(staging.size+1)+' / 27';status();
+        const canvas=await decode(blob,code),types=pics.get(code)?.types||defaults(code);
+        staging.set(code,{canvas,name,types});
+        if(db){
+          const thumb=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+          if(!thumb)throw Error('decode');
+          rows.push({code,name,types,blob:thumb});
+        }
+      }
+      // Enqueue all writes in one transaction. Failed reads never change any slot.
+      if(db){
+        try{
+          await transact('readwrite',store=>{
+            try{let req;for(const row of rows)req=store.put(row);return req}
+            catch(err){store.transaction.abort();throw err}
+          });
+        }catch{throw Error('storage')}
+      }else sessionOnly=true;
+      for(const [code,entry] of staging)pics.set(code,entry);
+      installed=true;
+    }catch(e){
+      note.textContent=e.message==='storage'?'儲存空間不足或無法寫入。原圖已保留。':'圖包無法讀取。請用原始 27 張 ZIP，或解壓後批次匯入。';
+      note.setAttribute('role','alert');
+    }finally{
+      close.disabled=false;progress='';
+      if(installed){
+        window.refreshHero();window.closePanel();
+        window.toast('已匯入 27 張圖'+(sessionOnly?'，僅本次有效':'，選夥伴開始冒險吧！'),4500);
+      }else render();
+    }
+  }
+  packInput.addEventListener('change',()=>{
+    const file=packInput.files?.[0];packInput.value='';
+    if(file)installPack(file);
+  });
   async function batch(files){
     if(!files.length||progress||pending.size||!loaded)return;
     const queue=new Map();
@@ -189,7 +282,7 @@
   function status(){
     const el=document.getElementById('picstatus');
     if(!el)return;
-    document.getElementById('picbulk').disabled=!loaded||!!progress||pending.size>0;
+    document.getElementById('picpack').disabled=document.getElementById('picbulk').disabled=!loaded||!!progress||pending.size>0;
     el.textContent=!loaded?'讀取圖片中…':progress||((supplied.size&&window.save.practice!==false?'試裝 '+supplied.size+' 張 · ':'')+pics.size+' 張自訂　'+
       (sessionOnly?'部分變更僅本次有效':'圖片只存於此瀏覽器'));
   }
@@ -312,7 +405,9 @@
   }
   function open(){
     window.dialog('匯入圖片',
-      '<div id="picbox"><div id="pictabs" role="group" aria-label="角色類別">'+
+      '<div id="picbox"><button type="button" id="picpack">匯入 ZIP 圖包</button>'+
+      '<div id="packnote" role="status">選擇 27 張圖包，免解壓。圖片只留在這台裝置。</div>'+
+      '<div id="pictabs" role="group" aria-label="角色類別">'+
       names.map(label=>'<button type="button">'+label+'</button>').join('')+
       '</div><div id="picpages" role="group" aria-label="欄位分頁"></div>'+
       '<div class="pictools"><div><div id="pichint"></div><div id="picstatus" role="status"></div></div>'+
@@ -324,6 +419,7 @@
       label();sw.onclick=()=>{window.save.practice=window.save.practice===false;window.persist();label();render();window.refreshHero?.()};
       document.getElementById('picbox').prepend(sw);
     }
+    document.getElementById('picpack').onclick=()=>{packInput.value='';packInput.click()};
     document.getElementById('picbulk').onclick=()=>{multi.value='';multi.click()};
     document.querySelectorAll('#pictabs button').forEach((btn,i)=>btn.onclick=()=>{
       active=i;render();document.getElementById('panel').scrollTop=0;
@@ -336,4 +432,8 @@
     picker.value='';
   });
   window.Pics={open,get,name,types,ready:load()};
+  if(location.hash==='#pack')window.Pics.ready.then(()=>{
+    if([...pics.keys()].filter(k=>launch.test(k)).length<27&&document.getElementById('overlay').hidden&&
+       !document.getElementById('home').hidden)open();
+  });
 })();

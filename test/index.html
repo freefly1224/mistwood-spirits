@@ -3805,10 +3805,14 @@ window.Vertical=(()=>{
   ];
   const crown=glyph(['...........','.....x.....','x...xwx...x','xw.xwwwx.wx','xgxwgggwxgx','.xgggrgggx.','.xgggrgggx.','.xdddddddx.','.xwwgggggx.','..xxxxxxx..','...........'],
     {x:ink,w:'#fffbc8',g:'#ffc93f',d:'#df732e',r:'#f85055'});
-  function sprite(c,art,x,y,size,face,flash=0){
+  // Render-only preference: never change simulation, save or projectile timing.
+  function fxQuiet(){return !!window.save?.lowFx||!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches}
+  function sprite(c,art,x,y,size,face,flash=0,pose=null){
     const a=round(x),b=round(y),half=size/2;
     c.save();c.translate(a,b);
     if(face<0)c.scale(-1,1);
+    // Bottom-centre pivot preserves the foot plane; restrained proportions.
+    if(pose){c.translate(0,half);c.rotate(pose.lean);c.scale(pose.sx,pose.sy);c.translate(0,-half)}
     c.imageSmoothingEnabled=art.width>88;
     c.drawImage(art,-half,-half,size,size);
     if(flash>0){
@@ -3836,9 +3840,85 @@ window.Vertical=(()=>{
     }
     c.globalAlpha=1;
   }
-  function warning(c,z,t){
+  // A-batch semantics: purely rendering, no combat state writes.
+  const aQuiet=()=>!!window.save?.lowFx||!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  const aClamp=(n,a,b)=>max(a,min(b,n));
+  function aPill(c,x,y,txt,col,size=15){
+    c.save();c.textAlign='center';c.textBaseline='middle';
+    c.font='900 '+size+'px "Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
+    const ww=max(40,txt.length*size+14);
+    c.fillStyle='#061a2eed';c.fillRect(x-ww/2,y-12,ww,24);
+    c.strokeStyle=col;c.lineWidth=1.5;c.strokeRect(x-ww/2,y-12,ww,24);
+    c.fillStyle=col;c.fillText(txt,x,y);c.restore();
+  }
+  function aExitGuide(g,w,h,ox,oy,stick){
+    const a=g.formAnchor;
+    if(!Vertical.first(g)||!a||g.boss||g.formName!=='圍圈圈'||Vertical.formation(g.time)?.name!=='圍圈圈')return null;
+    const p=g.p;
+    if(hypot(p.x-a.x,p.y-a.y)>118)return null;
+    const tx=a.x+cos(a.gap)*118+ox,ty=a.y+sin(a.gap)*118+oy;
+    const px=p.x+ox,py=p.y+oy;
+    // Reserve HUD, hint and action controls and use the same world-space gap.
+    const lx=min(30,w*.15),rx=max(lx,w-lx),top=min(116,h*.28),bottom=max(top,h-(h<=590?108:156));
+    const bx=aClamp(px,lx,rx),by=aClamp(py,top,bottom);
+    const dx=tx-bx,dy=ty-by;
+    let k=1;
+    if(dx>0)k=min(k,(rx-bx)/dx);else if(dx<0)k=min(k,(lx-bx)/dx);
+    if(dy>0)k=min(k,(bottom-by)/dy);else if(dy<0)k=min(k,(top-by)/dy);
+    let x=aClamp(bx+dx*k,lx,rx),y=aClamp(by+dy*k,top,bottom);
+    const off=k<.999;
+    // Never cover the live thumb stick. Move along a safe edge, then re-aim.
+    if(stick&&hypot(x-stick.x,y-stick.y)<66){
+      const candidates=[{x,y:top},{x,y:bottom},{x:lx,y},{x:rx,y},{x:lx,y:top},{x:rx,y:top},{x:lx,y:bottom},{x:rx,y:bottom}].filter(q=>hypot(q.x-stick.x,q.y-stick.y)>=66);
+      if(candidates.length){candidates.sort((u,v)=>hypot(u.x-x,u.y-y)-hypot(v.x-x,v.y-y));({x,y}=candidates[0])}
+    }
+    const relocated=off||hypot(x-tx,y-ty)>1;
+    const angle=relocated?Math.atan2(ty-y,tx-x):a.gap;
+    return {x,y,angle,tx,ty,off:relocated,quiet:aQuiet(),left:lx,right:rx,top,bottom};
+  }
+  window.MistwoodAReadability=Object.freeze({exitGuide:aExitGuide,quiet:aQuiet});
+  function aFormationGuide(c,g,w,h,ox,oy,stick){
+    const q=aExitGuide(g,w,h,ox,oy,stick);if(!q)return;
+    const pulse=q.quiet?0:(1-cos(g.time*tau))/2;
+    c.save();c.translate(q.x,q.y);c.rotate(q.angle);
+    // Always-visible solid outline with a slow, limited pulse; no on/off flash.
+    if(!q.quiet){c.globalAlpha=.14+.16*pulse;disk(c,0,0,21+3*pulse,'#ffe79b');c.globalAlpha=1;c.scale(1+.07*pulse,1+.07*pulse)}
+    poly(c,'#fff0a0',[-13,-6,2,-6,2,-15,21,0,2,15,2,6,-13,6],ink,4);
+    poly(c,'#fff9e4',[-9,-2,7,-2,7,-7,15,0,7,7,7,2,-9,2]);
+    c.restore();
+    // Short, fixed text in the player's direction of travel, not a modal.
+    const labelX=aClamp(q.x,58,max(58,w-58));
+    let labelY=q.y-33;
+    if(labelY<q.top+4)labelY=q.y+35;
+    if(labelY>q.bottom-5)labelY=q.y-35;
+    aPill(c,labelX,labelY,'快離開！','#ffe79b',17);
+  }
+  function aStatusLabels(c,g,w,h,ox,oy){
+    const p=g.p;if(!p)return;
+    const tags=[];
+    if(g.superEvolution?.phase==='active')tags.push(['滿燈 '+Math.ceil(g.superEvolution.remaining)+'秒','#ffe08d']);
+    if(p.slow>0)tags.push(['緩速 '+Math.ceil(p.slow)+'秒','#86dcff']);
+    if(p.ifr>0)tags.push(['短暫護身 '+Math.ceil(p.ifr)+'秒','#c8fff4']);
+    // Avoid placing status plates over the danger or rescue disk when there is
+    // room on the opposite side. Red warnings still render last.
+    if(!tags.length)return;
+    const second=tags.length>1?tags.slice(1).map(t=>t[0]).join(' · '):'';
+    const width=max(tags[0][0].length*13+14,second.length*12+14);
+    const couldOverlap=(x,y)=>(g.rescue&&Math.abs(g.rescue.x-x)<width/2+63&&Math.abs(g.rescue.y-g.rescue.r-14-y)<27)||[...g.zones,...(g.rescue?[g.rescue]:[])].some(z=>{
+      const dx=max(0,Math.abs(z.x-x)-width/2),dy=max(0,Math.abs(z.y-y)-12);
+      return hypot(dx,dy)<z.r+4;
+    });
+    const x=p.x,y=p.y+44+p.tier,top=p.y-86-(second?25:0);
+    const side=width/2+42;
+    const choices=[[x,y],[x,top],[x,top-26],[x+side,p.y-64],[x-side,p.y-64],[x,top-52],[x,top-78],[x-side,p.y-12],[x+side,p.y-12]];
+    const safe=([xx,yy])=>xx+ox-width/2>=4&&xx+ox+width/2<=w-4&&yy+oy>=min(112,h*.28)+12&&yy+oy+(second?25:0)<=h-(h<=590?93:140);
+    const pick=choices.find(q=>safe(q)&&!couldOverlap(...q)&&(!second||!couldOverlap(q[0],q[1]+25)))||choices.find(safe)||choices[0];
+    aPill(c,pick[0],pick[1],tags[0][0],tags[0][1],13);
+    if(second)aPill(c,pick[0],pick[1]+25,second,tags[1][1],12);
+  }
+  function warning(c,z,t,first=false){
     const {x,y,r}=z,charge=1-z.t/z.duration;
-    const pulse=window.save?.lowFx?.5:.5+.5*sin(t*16);
+    const pulse=first?(aQuiet()?.5:.5+.5*sin(t*4)):(window.save?.lowFx?.5:.5+.5*sin(t*16));
     c.save();c.beginPath();c.arc(x,y,r,0,tau);c.clip();
     c.strokeStyle='#ff7d8060';c.lineWidth=3;c.beginPath();
     for(let xx=-2*r;xx<=2*r;xx+=15){c.moveTo(x+xx,y-r);c.lineTo(x+xx+2*r,y+r)}
@@ -3854,6 +3934,8 @@ window.Vertical=(()=>{
       const a=k*tau/4+Math.PI/4,px=x+cos(a)*(r-5),py=y+sin(a)*(r-5);
       c.fillStyle='#fff6d0';c.fillRect(round(px-2),round(py-2),5,5);
     }
+    // Shape + short instruction. Keep the countdown within the hazard boundary.
+    if(first)aPill(c,x,y-r*.52,'離開紅圈！','#ffc4c7',13);
   }
   function charge(c,e,t){
     const len=280*(e.windup>0?.55:e.charge),r=e.r;
@@ -3959,24 +4041,38 @@ window.Vertical=(()=>{
   }
   function player(c,g,t,previewArt){
     const p=g.p,{x,y,tier}=p,foot=y+19+tier, color=elements[g.attackType]||'#ffbb54';
-    const size=companionSizes[tier],step=sin(t*(p.moving?17:4)),frame=p.moving?+(step>0):t%4.3>4.14?2:0;
-    const art=previewArt||window.heroSprite(tier,frame);
-    if(g.superEvolution?.phase==='active')ring(c,x,y,45+tier*3,'#ffdc87',3,t*.8,tau);
-    const lift=round(step*(p.moving?2.6:1.7)),anchor=y-2-footLift(art,tier);
+    const first=Vertical.first(g),quiet=first&&fxQuiet(),family=(g.hero??0)%3;
+    const cadence=first?(p.moving?[17,13,20][family]:[3.5,2.5,4.7][family]):p.moving?17:4;
+    const step=quiet?0:sin(t*cadence),frame=quiet?0:p.moving?+(step>0):t%4.3>4.14?2:0;
+    const art=previewArt||window.heroSprite(tier,frame),size=companionSizes[tier];
+    // A fresh projectile exposes an existing release timestamp via its life.
+    // No anticipatory frame invents a timing cue or changes hitboxes.
+    let release=0;
+    if(first&&!quiet)for(const b of g.bullets){
+      if(!b.enemy&&b.life<=1.05&&b.life>=.94&&!b.p1Return?.returning)release=max(release,(b.life-.94)/.11)
+    }
+    const breath=quiet?0:(p.moving?.018:.022)*step;
+    const dash=quiet?0:min(1,p.dashing/.21||0),push=release*.04;
+    const pose=!first||quiet?null:{sx:1+breath*.5+push,sy:1-breath-push*.5,lean:(p.moving?[.045,.025,.035][family]:.006)*step+.025*release+.035*dash};
+    // Small actual-release recoil highlights character action without shifting the collision centre.
+    if(g.superEvolution?.phase==='active')ring(c,x,y,45+tier*3,'#ffdc87',3,quiet?0:t*.8,tau);
+    const lift=!first?round(step*(p.moving?2.6:1.7)):quiet?0:p.moving?-round((1+step)*[1.2,1.5,2.5][family]):0;
+    const anchor=y-2-footLift(art,tier);
     glow(c,x,y,58+tier*11,color,.37+.11*tier);
     oval(c,x,foot,bodyRadius,7,'#051126de','#082135',5);
     oval(c,x,foot,bodyRadius,7,null,cream,2);
     if(p.ifr>0||p.slow>0){
       const aura=p.slow>0?'#7ee7ff':'#c3fffa';
       disk(c,x,y,31+tier*2,aura+'22',aura+'b8',1.5);
-      for(let j=0;j<3;j++)ring(c,x,y,32+tier*2,aura,2.5,t*4+j*tau/3,.63);
+      for(let j=0;j<3;j++)ring(c,x,y,32+tier*2,aura,2.5,(quiet?0:t*4)+j*tau/3,.63);
     }
-    sprite(c,art,x,anchor+lift,size,p.face,p.ifr>0&&!window.save?.lowFx?.22+.2*sin(t*30):0);
+    // Gentle single tint while invulnerable; no rapid blink/strobe.
+    sprite(c,art,x,anchor+lift,size,p.face,first?(p.ifr>0&&!quiet?.17:0):(p.ifr>0&&!window.save?.lowFx?.22+.2*sin(t*30):0),pose);
     c.beginPath();c.ellipse(x,foot,bodyRadius,7,0,.15,Math.PI-.15);
     c.lineWidth=3.5;c.strokeStyle='#07172cb0';c.stroke();
     c.lineWidth=2;c.strokeStyle=cream;c.stroke();
     showContact(c,g);
-    const by=round(anchor-size*.5-13+sin(t*4)*2),a=round(x);
+    const by=round(anchor-size*.5-13+(quiet?0:sin(t*4)*2)),a=round(x);
     poly(c,'#ffca49',[a-8,by,a+8,by,a,by+8],ink,4);
     c.fillStyle='#fff6c8';c.fillRect(a-7,by,14,2);
   }
@@ -3991,9 +4087,32 @@ window.Vertical=(()=>{
       return;
     }
     c.save();c.translate(x,y);c.rotate(Math.atan2(b.vy,b.vx));c.scale(r/7,r/7);
-    if(b.p1Big===0){disk(c,0,0,10,'#de8d46','#fff0c2',2);ring(c,0,0,7,'#ffd276',2,tau*(x%20)/20,4);c.restore();return}
-    if(b.p1Big===1){poly(c,col+'c9',[-23,10,-8,-15,15,-11,8,0,15,11,-8,15],'#eaffff',2);c.restore();return}
-    if(b.p1Big===2){for(let j=0;j<5;j++)disk(c,Math.cos(j*tau/5)*5,Math.sin(j*tau/5)*5,3,'#ffd0e1','#6fa350',1);c.restore();return}
+    const quiet=fxQuiet();
+    // Three distinct silhouettes and velocity-aligned tails. These are sprites,
+    // not enlarged damage or a new projectile. Preserve the attack-type colour.
+    if(b.p1Big===0){
+      if(!quiet){poly(c,col+'70',[-30,0,-15,-9,-17,-4,-5,-6,-5,6,-17,4,-15,9]);disk(c,-19,-5,2.1,col);disk(c,-12,6,1.8,'#fff1bc')}
+      disk(c,0,0,10,col,'#fff0c2',2);ring(c,0,0,7,'#fff4cf',1.6,quiet?0:tau*Math.max(0,b.life),4);
+      poly(c,'#fff4b3',[0,-5,4,1,0,5,-4,1],col,1);
+      c.restore();return
+    }
+    if(b.p1Big===1){
+      if(!quiet){poly(c,col+'70',[-24,-11,-16,-7,-21,0,-16,7,-24,11,-8,9,-10,0,-8,-9]);disk(c,-18,-12,2,'#eaffff');disk(c,-16,12,2,col)}
+      poly(c,col+'dc',[-16,9,-8,-15,13,-9,20,0,13,9,-8,15],'#eaffff',2);
+      // Tip always points with actual velocity. The striped rear chevron during
+      // return distinguishes the second leg even for colour-blind players.
+      poly(c,'#f3ffff',[-1,-5,9,0,-1,5,3,0]);
+      if(b.p1Return?.returning)poly(c,'#f3ffff',[-13,-5,-3,0,-13,5,-9,0]);
+      c.restore();return
+    }
+    if(b.p1Big===2){
+      if(!quiet)for(let j=0;j<3;j++)disk(c,-13-j*5,(j%2?1:-1)*(4+j),2,j%2?col:'#ffdaed');
+      for(let j=0;j<5;j++){
+        const a=j*tau/5+(quiet?0:b.life*tau*.6);
+        oval(c,cos(a)*7,sin(a)*7,4.4,3.2,j%2===0?'#fff0cf':col,'#e7fad2',1.1);
+      }
+      disk(c,0,0,3.3,'#ffda90','#fffce0',1.3);c.restore();return
+    }
     if(family===0){
       poly(c,col+'a1',[-28,-2,-12,-2,-20,-7,1,-5,1,5,-15,7,-10,4]);
       disk(c,0,0,7,col,'#fff7af',1.5);
@@ -4008,7 +4127,7 @@ window.Vertical=(()=>{
     }
     c.restore();
   }
-  function pulse(c,e){
+  function pulse(c,e,first=false){
     const k=e.t/e.duration;
     c.globalAlpha=k;
     const {x,y,r,color}=e;
@@ -4026,6 +4145,7 @@ window.Vertical=(()=>{
       }
     }else ring(c,x,y,r,color,3);
     c.globalAlpha=1;
+    if(first&&color==='#8ef4ff')aPill(c,x,y-r*.7,'冰霧攻擊','#a5f5ff',13);
   }
   function numbers(c,batch,w,h){
     c.textAlign='center';c.textBaseline='bottom';c.strokeStyle='#081027';c.lineWidth=3.5;
@@ -4096,9 +4216,8 @@ window.Vertical=(()=>{
       ring(c,x,y,r-5,'#fff0a0',5,-Math.PI/2,tau*progress);
       sprite(c,foeArt(code),x,y,35,1);
       c.save();c.textAlign='center';c.textBaseline='middle';c.font='bold 16px system-ui';
-      const note=inside?'再等 '+Math.max(1,Math.ceil(3*(1-progress)))+' 秒':'救救我！';
-      c.fillStyle='#09283a';c.fillRect(x-44,y-r-26,88,24);
-      c.fillStyle='#aeffdb';c.fillText(note,x,y-r-14);c.restore();
+      const remaining=Math.max(1,Math.ceil(3*(1-progress)));
+      if(Vertical.first(g)){const note=inside?'救援 '+remaining+' 秒':'進圈停留3秒';c.restore();aPill(c,x,y-r-14,note,'#aeffdb',15)}else{const note=inside?'再等 '+remaining+' 秒':'救救我！';c.fillStyle='#09283a';c.fillRect(x-44,y-r-26,88,24);c.fillStyle='#aeffdb';c.fillText(note,x,y-r-14);c.restore()}
     }
     
     for(const e of g.foes)if(e.windup>0||e.charge>0)charge(c,e,t);
@@ -4124,29 +4243,57 @@ window.Vertical=(()=>{
       if(e.type==='spark'){
         c.globalAlpha=min(1,e.t*6);c.fillStyle=e.color;
         const v=round(e.r);c.fillRect(round(e.x),round(e.y),v,v);c.globalAlpha=1;
-      }else if(e.type==='ring')pulse(c,e);
+      }else if(e.type==='ring')pulse(c,e,Vertical.first(g));
       else if(e.type==='text'&&(window.save?.numbers!==false||e.r!==13))batch.push(e);
     }
     const family=Math.floor(g.move/3);
     for(const b of g.bullets)if(!b.enemy&&near(b,30))shot(c,b,family);
     player(c,g,t);
+    if(Vertical.first(g))aStatusLabels(c,g,w,h,ox,oy);
     for(const b of g.bullets)if(b.enemy&&near(b,20))shot(c,b,family);
     numbers(c,batch,w,h);
     // Four tiers are visual-only; never warp simulation, collision or input. LowFx keeps only essential marks.
-    const visual=g.p1Fx||{},quiet=!!window.save?.lowFx;
-    if(visual.small&&t-visual.small.at<.08&&!quiet)disk(c,visual.small.x,visual.small.y,3,'#fff8e3');
+    const visual=g.p1Fx||{},quiet=Vertical.first(g)?aQuiet():!!window.save?.lowFx;
+    if(visual.small&&t-visual.small.at<.18){
+      const e=visual.small,k=max(0,1-(t-e.at)/.18);
+      // Keep impacts small: exact event position, no false attack-area outline.
+      if(!fxQuiet()){
+        c.globalAlpha=.36*k;
+        if(family===0){
+          for(let j=0;j<4;j++){const a=j*tau/4;poly(c,'#ffc77f',[e.x+cos(a)*9,e.y+sin(a)*9,e.x+cos(a-.22)*4,e.y+sin(a-.22)*4,e.x+cos(a+.22)*4,e.y+sin(a+.22)*4])}
+        }else if(family===1){
+          for(let j=0;j<3;j++){const a=j*tau/3;oval(c,e.x+cos(a)*7,e.y+sin(a)*7,2.8,4,'#c9f5ff')}
+        }else{
+          for(let j=0;j<3;j++){const a=j*tau/3;disk(c,e.x+cos(a)*9,e.y+sin(a)*9,3.1,'#ffdaed')}
+        }
+        c.globalAlpha=1;
+      }
+      disk(c,e.x,e.y,2.8,'#fff8e3');
+    }
     if(visual.medium&&t-visual.medium.at<.38&&!quiet){let k=(t-visual.medium.at)/.38;for(let j=0;j<5;j++)disk(c,visual.medium.x+Math.cos(j*tau/5)*k*24,visual.medium.y+Math.sin(j*tau/5)*k*24,3,'#f3d8a4','#747646',1)}
     if(visual.large&&t-visual.large.at<.44){
       let q=(t-visual.large.at)/.44,a=visual.large.angle,x=visual.large.x,y=visual.large.y;
-      if(!quiet&&visual.large.family===0){let r=Math.sin(q*Math.PI)*80;disk(c,x+Math.cos(a)*r,y+Math.sin(a)*r,12,'#e5ad60','#fff0c2',2)}
-      else if(!quiet&&visual.large.family===1)ring(c,x,y,20+Math.sin(q*Math.PI)*62,'#a1edf0',4,a-1,2);
-      else if(!quiet&&visual.large.family===2)for(let j=0;j<5;j++)disk(c,x+Math.cos(j*tau/5)*26,y+Math.sin(j*tau/5)*26,4,'#ffc9dd');
-      else ring(c,x,y,40,'#f5d99b',2);
+      // Launch accent is tightly tied to the actual player origin and event.
+      // Small enough not to look like an extra damaging circle or zone.
+      c.save();c.translate(x,y);c.rotate(a);
+      c.globalAlpha=.75*(1-q);
+      if(visual.large.family===0){
+        poly(c,'#ffe29a',[12,-7,26,0,12,7,17,0],'#55351f',1.5);
+        if(!fxQuiet()){disk(c,10+q*12,-9,2.5,'#ffbe76');disk(c,10+q*12,9,2.2,'#ffbe76')}
+      }else if(visual.large.family===1){
+        poly(c,'#bcefff',[12,-6,23,0,12,6,16,0],'#183e64',1.5);
+        if(!fxQuiet())poly(c,'#a5e5f7',[3,-6,14,0,3,6,7,0]);
+      }else{
+        for(let j=0;j<3;j++)oval(c,12+4*j,(j-1)*7,3.2,2.3,'#ffe0e7','#386b47',1.2);
+      }
+      c.restore();
     }
     if(visual.super&&t-visual.super.at<.4&&!quiet){let k=(t-visual.super.at)/.4;glow(c,visual.super.x,visual.super.y,100+60*k,'#ffe4a4',(1-k)*.48)}
-    if(g.formAnchor&&g.formName==='圍圈圈'){
-       const {x,y,gap}=g.formAnchor;ring(c,x,y,118,'#f8e2a4',2,gap+Math.PI/4,Math.PI*1.5);
-       poly(c,'#f5e7a0',[x+Math.cos(gap)*118,y+Math.sin(gap)*118,x+Math.cos(gap+.13)*92,y+Math.sin(gap+.13)*92,x+Math.cos(gap-.13)*92,y+Math.sin(gap-.13)*92]);
+    if(g.formAnchor&&!g.boss&&g.formName==='圍圈圈'&&Vertical.formation(t)?.name==='圍圈圈'){
+       const {x,y,gap}=g.formAnchor;
+       // Dashed-looking pair of neutral boundary strokes, not the hostile red disk.
+       ring(c,x,y,118,'#13252ecc',5,gap+Math.PI/4,Math.PI*1.5);
+       ring(c,x,y,118,'#f8e2a4',2,gap+Math.PI/4,Math.PI*1.5);
     }
     for(const pack of g.carryGroups||[]){
       if(pack.released)continue;
@@ -4160,7 +4307,7 @@ window.Vertical=(()=>{
       c.strokeStyle='#182a38';c.lineWidth=5;const word=g.wood.feint?'熊耳動了一下……還沒喊！':{count:'一……二……三……（走）',stop:'木頭人！放開手指',stun:'呼嚕熊笑到頭暈'}[g.wood.phase];
       c.strokeText(word,p.x,p.y-60);c.fillText(word,p.x,p.y-60);c.restore();
     }
-    for(const z of g.zones)if(near(z,z.r))warning(c,z,t);
+    for(const z of g.zones)if(near(z,z.r))warning(c,z,t,Vertical.first(g));
     c.restore();
     if(p.hp<p.maxhp*.28||p.slow>0){
       const tone=p.slow>0?'#48cfff':'#ff3242',r=hypot(w,h)*.5;
@@ -4176,6 +4323,7 @@ window.Vertical=(()=>{
       sprite(c,foeArt(q.code),cx,cy,29,1);
       c.save();c.translate(cx,cy);c.rotate(Math.atan2(y,x));poly(c,'#83ffc8',[19,-6,27,0,19,6],ink,2);c.restore();
     }
+    aFormationGuide(c,g,w,h,ox,oy,stick);
     if(stick){
       const {x,y,dx,dy}=stick,k=min(1,35/(hypot(dx,dy)||1));
       disk(c,x,y,42,'#09132b56','#cfffffa1',2);
@@ -4406,7 +4554,7 @@ function setupFoes(){
 function event(kind,data){
   Vertical.sound(kind,g.time);
   switch(kind){
-    case 'formation':message(data+' 快來了！',1.5);break;
+    case 'formation':message(data==='圍圈圈'?'快離開！':data+' 快來了！',1.5);break;
     case 'carryOpen':message('亮晶晶箱子掉下來了！',1.5);break;
     case 'gameFeint':message('熊耳動了一下……還沒喊！',.6);break;
     case 'big':message(['咚！松燈滾球','嘩！來回浪潮','啵！花朵綻開'][data?.family]||'第六下大招！',.65);break;
@@ -4546,7 +4694,7 @@ function resume(){
 function pause(){
   if(!g||g.state!=='play')return;
   paused=true;cancelFrame();resetInput();
-  dialog('暫停冒險','<div class="center"><b>'+fmt(g.time)+'　·　Lv.'+g.p.lv+'　·　擊倒 '+g.kills+'</b><p>拖著走，滑到按鈕也可以出招。<br>空白鍵衝刺，Q 換招。</p></div><div class="actions"><button id="leave">回營地</button><button id="go" class="gold">繼續</button></div>','pause',false);
+  dialog('暫停冒險','<div class="center"><b>'+fmt(g.time)+'　·　Lv.'+g.p.lv+'　·　擊倒 '+g.kills+'</b><p>拖著走，滑到按鈕也可以出招。<br>空白鍵衝刺，Q 換招。</p><details><summary>？圈圈玩法</summary><p>◇ 金色缺口：快離開！跟箭頭跑出包圍。<br>＋ 綠色救援圈：進圈停留3秒。<br>！紅色斜紋圈：走出去躲攻擊。<br>○ 角色狀態圈：短暫護身、緩速或滿燈，請看字牌。</p></details></div><div class="actions"><button id="leave">回營地</button><button id="go" class="gold">繼續</button></div>','pause',false);
   $on('go',resume);
   $on('leave',()=>{
     dialog('要離開這一局嗎？','<p>離開不會結算這一局的星砂、成就與救援。</p><div class="actions"><button id="quit">確認離開</button><button id="go" class="gold">繼續冒險</button></div>','pause',false);
@@ -4657,5 +4805,5 @@ window.addEventListener('pagehide',safePause);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)safePause()});
 })();
 </script>
-<div id="p1candidate" style="position:fixed;left:4px;bottom:2px;z-index:3;pointer-events:none;font:10px system-ui;color:#fff8be;text-shadow:1px 1px #123">P1-A 甲包 v02 試作 · 非正式 · 立繪／價目待裁</div></body>
+<div id="p1candidate" style="position:fixed;left:4px;bottom:2px;z-index:3;pointer-events:none;font:10px system-ui;color:#fff8be;text-shadow:1px 1px #123">P1-A A批 v01 可讀性與特效 · 非正式 · 立繪／價目待裁</div></body>
 </html>

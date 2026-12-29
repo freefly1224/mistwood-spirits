@@ -600,7 +600,7 @@ summary{min-height:48px;cursor:pointer;color:#b6e8ff;font-weight:750;padding:6px
 #hud #goal[data-phase="rage"]~#bossbar b{color:#ffb46b}
 #hud #goal[data-phase="rage"]~#bossbar .bar>div{background:#ff9559}
 </style><style>#toolbar #saveStatus{color:#b7f8f3;white-space:nowrap;font-weight:800;font-size:16px;letter-spacing:0}
-#toolbar #saveStatus:is([data-state="fail"],[data-state="broken"],[data-state="conflict"]){color:#ffecbc;background:#682d37;border-color:#ffaf8d}
+#toolbar #saveStatus:is([data-state="fail"],[data-state="broken"],[data-state="conflict"],[data-state="session"]){color:#ffecbc;background:#682d37;border-color:#ffaf8d}
 #toolbar #saveStatus[data-state="ok"]{color:#b6ffdc;border-color:#69cea7}
 #panel.savePanel{width:min(94vw,460px);font-size:16px;line-height:1.5}
 .savePanel p{margin:12px 0;font-size:16px}
@@ -2219,15 +2219,37 @@ window.P1Rewards=(()=>{
 (() => {
   'use strict';
   const schema=2,limit=150000;
+  // Immutable test-only namespace. No query-string override or production fallback.
+  const config=Object.freeze({key:'mistwood-spirits-test-v1',pictureDB:'mistwood-pictures-test-v1',
+    edition:'spirits-test',lock:'mistwood-spirits-test-v1.writer',paths:Object.freeze(['/mistwood-spirits/test/','/mistwood-spirits/test/index.html'])});
+  const pathOK=()=>config.paths.includes(window.location?.pathname);
+  let held=false,sessionReason='',onboard=false,ready;
+  const canWrite=()=>held&&pathOK();
+  // A single lifetime writer keeps synchronous gameplay commits honest. Other tabs use
+  // memory only and must reload to become the writer; never upgrade a stale tab.
+  function acquire(){
+    return new Promise(resolve=>{
+      const finish=reason=>{sessionReason=reason;resolve()};
+      if(!pathOK())return finish('建置路徑不符，禁止永久儲存。');
+      if(!window.navigator?.locks?.request)return finish('此瀏覽器無法安全鎖定存檔，僅本頁有效，請匯出。');
+      try{
+        window.navigator.locks.request(config.lock,{mode:'exclusive',ifAvailable:true},lock=>{
+          if(!lock){finish('另一個測試分頁正在寫入；本頁僅供試玩，請匯出後關閉並重開。');return;}
+          held=true;finish('');
+          return new Promise(()=>{}); // Browser releases on document disposal.
+        }).catch(()=>{held=false;finish('無法安全鎖定測試存檔，僅本頁有效。')});
+      }catch{finish('無法安全鎖定測試存檔，僅本頁有效。')}
+    });
+  }
   let key,edition,raw,revision=0,stamp=0,status='new',blocked=false,conflict=false,unread=false;
-  const labels={new:'新存檔',ok:'已儲存',old:'舊存檔',fail:'未儲存',broken:'待檢查',conflict:'有更新',cleared:'已清除'};
+  const labels={new:'新存檔',ok:'已儲存',old:'舊存檔',fail:'未儲存',broken:'待檢查',conflict:'有更新',cleared:'已清除',session:'本頁限定'};
   const note={
-    new:'第一次調整設定或完成冒險，就會自動儲存。',
+    new:'請先選擇從零開始或匯入備份副本。',
     ok:'已寫入並讀回核對。',old:'已讀取舊進度，下次儲存時會更新格式。',
     fail:'儲存失敗。關閉前請重試或匯出備份。',
     broken:'原存檔無法讀取，已停止自動覆蓋。可預覽上一份紀錄或匯入備份。',
     conflict:'另一個分頁已更新進度。請先匯出這裡的進度，再重開網頁查看最新存檔。',
-    cleared:'已清除此版本的本機進度。'
+    cleared:'已清除測試版本的本機進度。',session:'此頁不能永久儲存，關閉前請匯出備份。'
   };
   const listMax={families:2,paths:1,gear:11,winners:2,bosses:2,routes:5,moves:8};
   const counts=['runs','kills','elites','mostKills','mostElites','stage','seconds','noHit','dashes','cards','finals','wins','bare','hp'];
@@ -2240,7 +2262,7 @@ window.P1Rewards=(()=>{
     return a.map(n=>int(n,max));
   }
   function triple(a,fn){check(Array.isArray(a)&&a.length===3);return a.map(fn)}
-  function clean(x,strict=false){
+  function clean(x,strict=false,boostCap=5){
     check(obj(x));
     if(strict)for(const k of ['bank','chosen','rescues','owned','item','journal','moves','boosts','alt','sound','hard','lowFx','numbers','vibrate','firstGiftClaimed','killsRemainder','lastBoss','receipts'])check(x[k]!=null);
     const get=(k,d)=>x[k]===undefined?d:x[k];
@@ -2257,7 +2279,7 @@ window.P1Rewards=(()=>{
       chosen:int(get('chosen',0),9),killsRemainder:int(get('killsRemainder',0),4),
       firstGiftClaimed:bool(get('firstGiftClaimed',false))||!!stats.runs,
       lastBoss:int(get('lastBoss',-1),2,-1),item:int(get('item',-1),11,-1),
-      owned:list(get('owned',[0,1,2]),11),boosts:triple(get('boosts',[0,0,0]),n=>int(n,3)),
+      owned:list(get('owned',[0,1,2]),11),boosts:triple(get('boosts',[0,0,0]),n=>int(n,boostCap)),
       moves:triple(get('moves',[0,3,6]),(n,i)=>int(n,i*3+2,i*3)),
       alt:triple(get('alt',[2,3,12]),n=>{check([2,3,12].includes(n));return n})};
     if(strict)check([0,1,2].every(i=>s.owned.includes(i)));
@@ -2276,17 +2298,21 @@ window.P1Rewards=(()=>{
     check(typeof str==='string'&&str.length<=limit);
     const x=JSON.parse(str);check(obj(x));
     if(x.schemaVersion===schema){
-      check(x.game==='mistwood'&&x.edition===edition&&x.version===2);
-      return {data:clean(x.mistwood,true),revision:int(x.revision),stamp:int(x.savedAt,8640000000000000)};
+      check(x.game==='mistwood'&&x.version===2&&(x.edition===edition||(file&&x.edition==='spirits')));
+      return {data:clean(x.mistwood,true,x.edition===edition?5:3),revision:int(x.revision),stamp:int(x.savedAt,8640000000000000),source:x.edition};
     }
-    check(x.schemaVersion===undefined);
-    // Original JSON downloads are wrapped, original local records are flat.
+    // Only an explicit user-selected backup may carry a legacy format.
+    check(file&&x.schemaVersion===undefined);
+    check(x.game===undefined||x.game==='mistwood');
+    check(x.edition===undefined||x.edition==='spirits'||x.edition===edition);
     const wrapped=x.version===1&&obj(x.mistwood);
-    check(wrapped||(!file&&x.version===undefined));
+    const flat=x.version===undefined&&x.mistwood===undefined;
+    check(wrapped||flat);
     const data=wrapped?x.mistwood:x;
-    check(Number.isSafeInteger(data.bank));
-    if(wrapped)check(obj(data.journal)&&Array.isArray(data.moves));
-    return {data:clean(data),revision:0,stamp:0};
+    check(Number.isSafeInteger(data.bank)&&obj(data.journal)&&Array.isArray(data.moves));
+    if(wrapped)for(const k of ['bank','chosen','rescues','owned','item','journal','moves','boosts','alt','sound','hard','lowFx','numbers','vibrate'])check(data[k]!=null);
+    if(flat)check(Array.isArray(data.owned)&&Array.isArray(data.boosts)&&obj(data.journal.stats)&&obj(data.journal.earned));
+    return {data:clean(data,flat,3),revision:0,stamp:0,source:'legacy'};
   }
   function encode(data,n,t){
     return JSON.stringify({game:'mistwood',edition,schemaVersion:schema,version:2,revision:n,savedAt:t,mistwood:clean(data,true)});
@@ -2296,36 +2322,45 @@ window.P1Rewards=(()=>{
     status=s;
     const b=$('saveStatus');
     b.dataset.state=s;$('saveState').textContent=labels[s];
-    b.title='本機進度與備份 · '+note[s]+(stamp?' '+time(stamp):'');
+    b.title='測試版獨立進度與備份 · '+(s==='session'?sessionReason+' ': '')+note[s]+(stamp?' '+time(stamp):'');
     b.setAttribute('aria-label',labels[s]+'，查看本機進度與備份');
     $('bank').textContent=save.bank;
   }
-  const trouble=()=>['broken','conflict','fail'].includes(status);
+  const trouble=()=>['broken','conflict','fail','session'].includes(status);
   function install(data){
     window.save=data;Journal.ensure();window.chosen=save.chosen;
   }
-  function init(k){
-    key=k;edition=key.includes('companions')?'companions':'spirits';
-    let data=clean({}),state='new';
-    try{
-      raw=localStorage.getItem(key);
-      if(raw!==null){
-        const x=decode(raw);data=x.data;revision=x.revision;stamp=x.stamp;state=stamp?'ok':'old';
-      }else if(localStorage.getItem(key+'.previous')!==null){blocked=true;state='broken'}
-    }catch{
-      if(raw===undefined){unread=true;state='fail'}
-      else {blocked=true;state='broken'}
-    }
-    install(data);show(state);
+  function init(){
+    key=config.key;edition=config.edition;
+    install(clean({}));show('new');
     window.persist=()=>{
       if(commit(save))return true;
-      toast('這次進度只在本頁。回營地查看存檔或匯出備份。',4400);return false;
+      toast('這次進度只在本頁。回營地查看測試存檔或匯出備份。',4400);return false;
     };
     window.storageNotice=trouble;
     $('saveStatus').onclick=open;
-    window.addEventListener('storage',e=>{
-      if((e.key===key||e.key===null)&&e.newValue!==raw){conflict=true;show('conflict')}
+    ready=acquire().then(()=>{
+      let data=clean({}),state='new';
+      // Wrong entry point must not even open a database or read storage.
+      if(pathOK()){
+        try{
+          raw=localStorage.getItem(key);
+          if(raw!==null){
+            const x=decode(raw);data=x.data;revision=x.revision;stamp=x.stamp;state='ok';
+          }else if(localStorage.getItem(key+'.previous')!==null){blocked=true;state='broken'}
+          else onboard=true;
+        }catch{
+          if(raw===undefined){unread=true;state='fail';onboard=true;held=false;sessionReason='無法讀取測試存檔，僅本頁有效，不覆蓋未知資料。'}
+          else {blocked=true;state='broken'}
+        }
+      }else onboard=true;
+      install(data);refresh();show(!canWrite()?'session':state);
     });
+    window.addEventListener('storage',e=>{
+      if((e.key===key||e.key===null)&&e.newValue!==raw&&canWrite()){conflict=true;show('conflict')}
+    });
+    window.addEventListener('pagehide',()=>{held=false});
+    window.addEventListener('pageshow',e=>{if(e.persisted)window.location.reload()});
   }
   function current(){
     const actual=localStorage.getItem(key);
@@ -2354,6 +2389,8 @@ window.P1Rewards=(()=>{
   }
   function commit(data,explicit=false){
     $('bank').textContent=save.bank;
+    if(!canWrite()){show('session');return false}
+    if(onboard&&!explicit)return false;
     if(blocked&&!explicit)return false;
     const at=Date.now(),n=revision+1;
     let next,backup,prior;
@@ -2375,9 +2412,11 @@ window.P1Rewards=(()=>{
     show('ok');return true;
   }
   function previous(){
+    if(!pathOK())return null;
     try{return decode(localStorage.getItem(key+'.previous'))}catch{return null}
   }
   function clearProgress(){
+    if(!canWrite()){show('session');return false}
     let backup;
     try{
       if(!current())return false;
@@ -2393,50 +2432,75 @@ window.P1Rewards=(()=>{
   function exportFile(){
     const blob=new Blob([encode(save,revision,Date.now())],{type:'application/json'});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-    a.download='霧森靈獸_'+edition+'_'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    a.download='霧森靈獸_TEST_'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
   }
-  function open(){
-    const prev=previous(),n=stats(save);
-    dialog('本機進度','<div class="saveCard" data-bad="'+trouble()+'"><b>'+labels[status]+'　·　'+(edition==='spirits'?'原創版':'夥伴版')+'</b><div>'+note[status]+'</div>'+
-      '<small>最後儲存　'+time(stamp)+(revision?'　#'+revision:'')+'</small></div>'+
-      '<div class="saveValues"><span>星砂 <b>'+n[0]+'</b></span><span>冒險 <b>'+n[1]+'</b></span><span>成就 <b>'+n[2]+'</b></span></div>'+
-      '<p>只保留跨局進度與設定。換裝置、瀏覽器或網址前，先匯出 JSON 備份。圖片另存，冒險中途無法續玩。</p>'+
-      '<div class="saveGrid">'+(!blocked&&!conflict?'<button id="retrySave" class="gold">'+(status==='fail'?'重試儲存':'立即儲存')+'</button>':'')+
-      '<button id="backup">匯出備份</button><button id="restore">匯入備份</button>'+
-      (prev?'<button id="recover">查看上一份</button>':'')+
-      '</div><input id="restoreFile" hidden type="file" accept=".json,application/json"><button class="saveDanger" id="erase">清除本機進度</button>','savePanel');
-    if($('retrySave'))on('retrySave',()=>{persist();open()});
-    on('backup',()=>{try{exportFile()}catch{toast('匯出失敗，請保留本頁，檢查瀏覽器下載設定。',4000)}});
-    on('restore',()=>$('restoreFile').click());
-    $('restoreFile').onchange=async e=>{
+  function readBackup(id,title,back){
+    on('restore',()=>$(id).click());
+    $(id).onchange=async e=>{
       const el=e.target,file=el.files[0];if(!file)return;
       try{
         check(file.size<=limit);const x=decode(await file.text(),true);
-        if(el.isConnected)preview(x,'匯入備份');
+        if(el.isConnected)preview(x,title,back);
       }catch{if(el.isConnected)toast('這份備份不完整、版本不符或格式錯誤。原進度已保留。',4700)}
       finally{el.value=''}
     };
-    if(prev)on('recover',()=>preview(prev,'上一份進度'));
-    on('erase',()=>confirmClear(false));
   }
-  function preview(x,title){
-    const a=stats(save),b=stats(x.data);
-    dialog('預覽'+title,'<p>'+(x.stamp?time(x.stamp):'舊版進度')+'　·　確認後會取代本機進度。</p>'+
-      '<table><thead><tr><th>項目</th><th>現在</th><th>還原後</th></tr></thead><tbody>'+
+  function showFirstRun(){
+    if(!onboard){
+      if(!canWrite())toast(sessionReason,6000);
+      return;
+    }
+    dialog('測試版 · 獨立存檔','<div class="saveCard"><b>正式版進度與圖片不會被變更</b><div>舊共用資料不會自動遷移、不會刪除。請選擇從零開始或自行選擇 JSON 備份副本。圖片另存，備份不含圖片。</div></div>'+
+      (!canWrite()?'<p class="saveAlert" role="alert">'+sessionReason+'</p>':'')+
+      '<div class="saveGrid"><button id="newTest" class="gold">從零開始</button><button id="restore">匯入備份副本</button></div><input id="restoreFile" hidden type="file" accept=".json,application/json">','savePanel',false);
+    on('newTest',()=>{
+      const data=clean({});
+      if(canWrite()){
+        if(!commit(data,true)){held=false;sessionReason='未能建立測試存檔，這次從零開始僅本頁有效。';install(data);refresh();show('session');toast(sessionReason,6000);}
+      }else{install(data);refresh();show('session')}
+      onboard=false;closePanel();
+    });
+    readBackup('restoreFile','匯入備份副本',showFirstRun);
+  }
+  function open(){
+    const prev=previous(),n=stats(save);
+    dialog('本機進度','<div class="saveCard" data-bad="'+trouble()+'"><b>'+labels[status]+'　·　測試版獨立存檔</b><div>'+note[status]+' '+(!canWrite()?sessionReason:'')+'</div>'+
+      '<small>最後儲存　'+time(stamp)+(revision?'　#'+revision:'')+'</small></div>'+
+      '<div class="saveValues"><span>星砂 <b>'+n[0]+'</b></span><span>冒險 <b>'+n[1]+'</b></span><span>成就 <b>'+n[2]+'</b></span></div>'+
+      '<p>測試版與正式版分開儲存。只保留跨局進度與設定；圖片另存，JSON 備份不含圖片。請關閉仍開著的舊測試版分頁。</p>'+
+      '<div class="saveGrid">'+(canWrite()&&!blocked&&!conflict?'<button id="retrySave" class="gold">'+(status==='fail'?'重試儲存':'立即儲存')+'</button>':'')+
+      '<button id="backup">匯出測試備份</button><button id="restore">匯入備份副本</button>'+
+      (prev?'<button id="recover">查看上一份</button>':'')+
+      '</div><input id="restoreFile" hidden type="file" accept=".json,application/json">'+(canWrite()?'<button class="saveDanger" id="erase">清除測試進度</button>':'') ,'savePanel');
+    if($('retrySave'))on('retrySave',()=>{persist();open()});
+    on('backup',()=>{try{exportFile()}catch{toast('匯出失敗，請保留本頁，檢查瀏覽器下載設定。',4000)}});
+    readBackup('restoreFile','匯入備份副本',open);
+    if(prev)on('recover',()=>preview(prev,'上一份進度',open));
+    if(canWrite())on('erase',()=>confirmClear(false));
+  }
+  function preview(x,title,back){
+    const a=stats(save),b=stats(x.data),origin=x.source==='spirits'?'原版或舊共用備份（來源版本可能混合）':x.source==='legacy'?'舊格式（來源未確認，可能混合）':'測試版備份';
+    dialog('預覽'+title,'<p>'+origin+'　·　'+(x.stamp?time(x.stamp):'舊版進度')+'。確認後'+(canWrite()?'只會取代測試進度，不合併。':'僅取代本頁記憶體，不寫入任何進度。')+'正式資料不變。</p>'+
+      '<table><thead><tr><th>項目</th><th>現在</th><th>副本</th></tr></thead><tbody>'+
       ['星砂','完成局數','成就','救援','物品','取得欄位','測試商品'].map((k,i)=>'<tr><th>'+k+'</th><td>'+a[i]+'</td><td>'+b[i]+'</td></tr>').join('')+
-      '</tbody></table><div class="saveGrid"><button id="no">取消</button><button id="yes" class="gold">確認還原</button></div>','savePanel');
-    on('no',open);on('yes',()=>{
-      const ok=commit(x.data,true);open();toast(ok?'已還原並儲存進度':'還原未完成，請檢查儲存狀態。');
+      '<tr><th>永久強化等級</th><td>'+save.boosts.join(' / ')+'</td><td>'+x.data.boosts.join(' / ')+'</td></tr></tbody></table><div class="saveGrid"><button id="no">取消</button><button id="yes" class="gold">確認匯入副本</button></div>','savePanel',false);
+    on('no',back);on('yes',()=>{
+      if(!canWrite()){
+        install(x.data);refresh();show('session');onboard=false;closePanel();toast('已載入本頁副本，未永久儲存。');return;
+      }
+      const ok=commit(x.data,true);
+      if(ok){const first=onboard;onboard=false;if(first)closePanel();else open()}else back();
+      toast(ok?'已還原並儲存測試進度':'還原未完成，原資料保留。');
     });
   }
   function confirmClear(final){
-    dialog(final?'最後確認':'清除本機進度？','<p>'+(final?'星砂、成就、設定和上一份紀錄都會清除，無法復原。':'只清除這個版本的進度，保留圖片。建議先匯出備份。')+'</p>'+
+    dialog(final?'最後確認':'清除測試進度？','<p>'+(final?'星砂、成就、設定和上一份紀錄都會清除，無法復原。':'只清除測試版本進度，正式版及全部圖片保留。建議先匯出備份。')+'</p>'+
       '<div class="saveGrid"><button id="cancelClear">取消</button><button class="saveDanger" id="nextClear">'+(final?'確定清除':'繼續確認')+'</button></div>','savePanel');
     on('cancelClear',open);
     on('nextClear',()=>{if(!final)return confirmClear(true);const ok=clearProgress();open();toast(ok?'已清除本機進度':'無法清除，請檢查儲存狀態。')});
   }
   const newId=()=>window.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)+'-'+Math.random().toString(36).slice(2);
-  window.Progress={init,open,newId};
+  window.Progress=Object.freeze({init,open,newId,config,canWrite,showFirstRun,needsChoice:()=>onboard,get revision(){return revision},get ready(){return ready}});
 })();
 </script><script>/* Camp UI shared by the journal, picture library and arena. */
 (()=>{
@@ -2491,7 +2555,7 @@ window.P1Rewards=(()=>{
     $('overlay').hidden=false;panel.scrollTop=0;$('ptitle').focus({preventScroll:true});
   };
   $('overlay').onclick=e=>{if(e.target===$('overlay'))$('close')?.click()};
-  window.Progress.init('mistwood-spirits-v1');
+  window.Progress.init();
   let ctx,voices=0;
   window.tone=(hz=480,len=.085,vol=.035)=>{
     if(!save.sound||voices>=4)return;
@@ -2651,7 +2715,8 @@ return {names,main,backup,attacks,mult,label,show:label,open,defaults:code=>base
   // A blocked database or private browsing must never prevent play.
   function connect(){
     return new Promise((resolve,reject)=>{
-      const req=indexedDB.open('mistwood-pictures',1);
+      if(!window.Progress.canWrite())return reject(Error('test writer unavailable'));
+      const req=indexedDB.open(window.Progress.config.pictureDB,1);
       let stopped=false;
       const stop=()=>{stopped=true;clearTimeout(timer);reject()};
       const timer=setTimeout(stop,4000);
@@ -2668,6 +2733,7 @@ return {names,main,backup,attacks,mult,label,show:label,open,defaults:code=>base
   }
   function transact(mode,operation){
     return new Promise((resolve,reject)=>{
+      if(mode==='readwrite'&&!window.Progress.canWrite())return reject(Error('test writer unavailable'));
       const tx=db.transaction('pictures',mode);
       const req=operation(tx.objectStore('pictures'));
       tx.oncomplete=()=>resolve(req.result);
@@ -2676,6 +2742,7 @@ return {names,main,backup,attacks,mult,label,show:label,open,defaults:code=>base
   }
   async function load(){
     try{
+      await window.Progress.ready;
       await connect();
       const rows=await transact('readonly',s=>s.getAll());
       for(let start=0;start<rows.length;start+=6){
@@ -2690,7 +2757,7 @@ return {names,main,backup,attacks,mult,label,show:label,open,defaults:code=>base
     if(pics.size)window.refreshHero?.();
   }
   async function persist(code,entry){
-    if(!db)return false;
+    if(!db||!window.Progress.canWrite()){sessionOnly=true;return false;}
     try{
       if(entry){
         const blob=await new Promise((resolve,reject)=>entry.canvas.toBlob(b=>b?resolve(b):reject(),'image/png'));
@@ -2844,7 +2911,7 @@ return {names,main,backup,attacks,mult,label,show:label,open,defaults:code=>base
     if(!el)return;
     document.getElementById('picpack').disabled=document.getElementById('picbulk').disabled=!loaded||!!progress||pending.size>0;
     el.textContent=!loaded?'讀取圖片中…':progress||(pics.size+' 張自訂　'+
-      (sessionOnly?'部分變更僅本次有效':'圖片只存於此瀏覽器'));
+      (sessionOnly?'部分變更僅本次有效':'圖片只存於此瀏覽器的測試圖庫'));
   }
   async function saveTypes(code,ids){
     const entry=pics.get(code),next=pair(ids);
@@ -3113,9 +3180,36 @@ window.Vertical=(()=>{
    if(kind==='superStart'||kind==='gameWin')prev.super={at:t,x:g.p.x,y:g.p.y,kind};
    g.p1Fx=prev;
  }
- const rank=r=>Math.max(0,Math.min(3,r))+.5*Math.max(0,Math.min(2,r-3));
- // Only the 3 legacy purchasable upgrades remain enabled. New prices pending.
- const catalog=Object.freeze([{id:'trial-bell',title:'引路鈴（試作）',effect:'拾取距離較大，攻速較慢'},{id:'trial-charm',title:'換招護符（試作）',effect:'技能傾向改變（待數值）'},{id:'trial-lamp',title:'營地燈罩（試作）',effect:'純收藏外觀'}].map(o=>Object.freeze({...o,price:null,approved:false})));
+ // Card125 Tang 11:29 decision A. Only this config drives permanent upgrade stats and offers.
+ const prices=Object.freeze([15,35,60,500,750]);
+ const validLevel=n=>Number.isInteger(n)&&n>=0&&n<=5;
+ const rank=r=>r<=3?r:r===4?3.5:3.75;
+ const effects=Object.freeze([
+  Object.freeze([1,1+.08,1+2*.08,1+3*.08,1.28,1.30]),
+  Object.freeze([100,112,124,136,142,145]),
+  Object.freeze([114,134,154,174,184,189])
+ ]);
+ const validIndex=i=>Number.isInteger(i)&&i>=0&&i<3;
+ const value=(i,n)=>{if(!validIndex(i)||!validLevel(n))throw Error('invalid workshop level');return effects[i][n]};
+ const label=(i,n)=>i===0?'傷害倍率 ×'+value(i,n).toFixed(2):i===1?'基礎生命上限 '+value(i,n):'基本拾取距離 '+value(i,n);
+ const badge=n=>validLevel(n)&&n===5?'✦ 專精（純呈現）':'';
+ const quotes=new WeakMap();
+ function quote(save,i,rev){
+  if(!validIndex(i)||!validLevel(save?.boosts?.[i])||save.boosts[i]===5||!Number.isSafeInteger(save.bank)||save.bank<prices[save.boosts[i]]||!Number.isSafeInteger(rev))return null;
+  const level=save.boosts[i],q=Object.freeze({i,level,price:prices[level],bank:save.bank,revision:rev});
+  quotes.set(q,save);return q;
+ }
+ function buy(save,q,rev,commit){
+  if(!q||quotes.get(q)!==save)return 'changed';
+  quotes.delete(q); // one-use quote, even on failure
+  if(q.revision!==rev||save.boosts[q.i]!==q.level||save.bank!==q.bank||prices[q.level]!==q.price||save.bank<q.price)return 'changed';
+  const priorBank=save.bank,priorLevel=save.boosts[q.i];
+  save.bank-=q.price;save.boosts[q.i]++;
+  try{if(commit()===true)return 'ok'}catch{}
+  save.bank=priorBank;save.boosts[q.i]=priorLevel;return 'save-failed';
+ }
+ const upgrade=Object.freeze({prices,value,label,badge,quote,buy,validLevel});
+ const catalog=Object.freeze([{id:'trial-bell',title:'引路鈴（試作）',effect:'拾取距離較大，攻速較慢',price:350},{id:'trial-charm',title:'換招護符（試作）',effect:'技能傾向改變（待數值）',price:500},{id:'trial-lamp',title:'營地燈罩（試作）',effect:'純收藏外觀，無戰力',price:280}].map(o=>Object.freeze({...o,approved:false})));
  let last={},wake=0;
  function sound(kind,t){const spec=rates[kind];if(!spec)return;
   const gap=kind==='shoot'?.15:kind==='hit'?.1:kind==='xp'?.12:kind==='wake'?.08:.18;
@@ -3123,7 +3217,7 @@ window.Vertical=(()=>{
   const f=kind==='wake'?pent[wake++%pent.length]:spec[0];window.tone(f,spec[1],kind==='hurt'||kind==='warning'?.05:.022);
  }
  function reset(){last={};wake=0}
- return Object.freeze({artName,status,type,labels,mark,wood,tickWood,light,formation,groupPlan,trail,fxEvent,rank,catalog,sound,reset,rates,first:g=>g.stageId==='stage-01'});
+ return Object.freeze({artName,status,type,labels,mark,wood,tickWood,light,formation,groupPlan,trail,fxEvent,rank,upgrade,catalog,sound,reset,rates,first:g=>g.stageId==='stage-01'});
 })();
 </script>
 <script>// Fixed-step simulation. Positions are in world space; rendering and input live outside this module.
@@ -3157,7 +3251,7 @@ window.Vertical=(()=>{
   window.newRun=(hero=0,boosts=[0,0,0],move=hero*3,item=-1,passives=[],stageId=P1Stages.defaultId)=>{
     const stageSpec=P1Stages.stageOrDefault(stageId), schedule=[...stageSpec.elites,stageSpec.bossAt];
     const [strength=0,vitality=0,magnet=0]=boosts;
-    const maxhp=100+vitality*12+(item===0?20:0);
+    const maxhp=Vertical.upgrade.value(1,vitality)+(item===0?20:0);
     // Weapon selection is independent from a companion's appearance.
     const family=Math.floor(move/3);
     const moveDamage=damage[family]*[1,.82,1.2,1,1,1,1,.82,1.3][move];
@@ -3182,7 +3276,7 @@ window.Vertical=(()=>{
     }
     let mx=1,my=0,shot=0,storm=0,frost=0,regen=0,spawnIn=.38,stage=0,pattern=0;
     let lastHurt=0,itemHealAt=5,leafVolleys=0,nextStrike=0,strikes=0;
-    const power=()=> (1+strength*.08)*(1+upgrades[0]*.25)*(1+.34*p.tier)*(item===1?1.1:1)*(g.path===1?1.4:1)*superMode.damage();
+    const power=()=> Vertical.upgrade.value(0,strength)*(1+upgrades[0]*.25)*(1+.34*p.tier)*(item===1?1.1:1)*(g.path===1?1.4:1)*superMode.damage();
     function fx(type,x,y,r,color,duration,text='',vx=0,vy=0) {
       if(g.effects.length>165) g.effects.shift();
       g.effects.push({type,x,y,r,color,t:duration,duration,text,vx,vy,span:r});
@@ -3676,7 +3770,7 @@ window.Vertical=(()=>{
       }
     }
     function loot(dt){
-      const reach=114+magnet*20+upgrades[8]*65+(item===2?45:0);
+      const reach=Vertical.upgrade.value(2,magnet)+upgrades[8]*65+(item===2?45:0);
       if(p.lv===1&&g.time>5) vacuum();
       for(let i=g.drops.length-1;i>=0;i--){
         const q=g.drops[i],x=p.x-q.x,y=p.y-q.y,d=len(x,y);
@@ -4420,7 +4514,7 @@ window.heroSprite=(t,fr)=>getHero(chosen,t,fr);
 const defense=()=>Pics.types(custom(chosen,g.p.tier))||(chosen===9?[0]:[[1],[2,9],[4]][initial()]);
 function norm(){
   Journal.ensure();
-  save.boosts=[0,1,2].map(i=>Math.min(3,Math.max(0,Math.trunc(+save.boosts?.[i]||0))));
+  if(!Array.isArray(save.boosts)||save.boosts.length!==3||!save.boosts.every(n=>Vertical.upgrade.validLevel(n)))throw Error('invalid validated boosts');
   save.alt=Types.backup.map((n,i)=>Types.backup.includes(save.alt?.[i])?save.alt[i]:n);
   document.body.classList.toggle('quiet',!!save.lowFx);
 }
@@ -4461,7 +4555,7 @@ $on('stageSelect',stageMenu);
 let loaded=false;
 $('start').disabled=true;
 Pics.ready.then(()=>{
-  loaded=true;$('stageSelect').textContent=P1Stages.label(selectedStage);refreshHero();$('start').disabled=false;$('app').hidden=false;$('wait').remove();
+  loaded=true;$('stageSelect').textContent=P1Stages.label(selectedStage);refreshHero();$('start').disabled=false;$('app').hidden=false;$('wait').remove();Progress.showFirstRun?.();
 }).catch(()=>{
  $('wait').textContent='夥伴載入失敗，請重新整理網頁。';
 });
@@ -4486,17 +4580,24 @@ window.applyProgress=()=>{
   chosen=save.chosen;selectedStage=P1Stages.canSelect(save,selectedStage);$('stageSelect').textContent=P1Stages.label(selectedStage);norm();refreshSound();refreshHero();
 };
 $on('help',help);
-function workshop(buy=-1){
-  const names=['力量','活力','吸引力'],detail=['傷害提高 8%','生命上限加 12','拾取距離加 20'],price=[15,35,60];
-  dialog('星砂工坊','<div class="center income">'+icon('gem')+' '+save.bank+' 顆星砂</div><p>強化會保留，所有夥伴都能用。</p>'+
-    save.boosts.map((level,i)=>'<div class="line">'+icon(['swords','heart','magnet'][i])+'<div><b>'+names[i]+'　'+level+' / 5</b><small>'+detail[i]+'</small></div><button id="up'+i+'" '+(level===3||save.bank<price[level]?'disabled':'')+'>'+(level===3?'4–5 級價格待裁':(buy===i?'確認 ':'')+price[level]+' 顆')+'</button></div>').join('')+
-    '<div class="actions"><button id="gear">解鎖物品</button><button id="talent">永久能力</button></div><div class="actions"><button id="p1Shop">擴充工坊（測試）</button></div>');
-  save.boosts.forEach((level,i)=>$on('up'+i,()=>{
-    if(buy!==i)return workshop(i);
-    if(level<3&&level===save.boosts[i]&&save.bank>=price[level]){
-      save.bank-=price[level];save.boosts[i]++;persist();tone(730);workshop();if(!storageNotice())toast(names[i]+'提升了！')
-    }
-  }));$on('gear',()=>Journal.open(1));$on('talent',()=>Journal.open(2));$on('p1Shop',()=>expandedShop());
+function workshop(q=null){
+  const names=['力量','活力','吸引力'],u=Vertical.upgrade,price=u.prices;
+  const writable=Progress.canWrite()&&!Progress.needsChoice();
+  dialog('星砂工坊','<div class="center income">'+icon('gem')+' '+save.bank+' 顆星砂</div><p>強化會保留，所有夥伴都能用。'+(!writable?'本頁無安全寫入權限，暫停購買。':'')+'</p>'+
+    save.boosts.map((level,i)=>'<div class="line">'+icon(['swords','heart','magnet'][i])+'<div><b>'+names[i]+'　'+level+' / 5 '+u.badge(level)+'</b><small>'+u.label(i,level)+(level<5?' → '+u.label(i,level+1):'')+'</small></div><button id="up'+i+'" '+(!writable||level===5||save.bank<price[level]?'disabled':'')+'>'+(level===5?'已滿級':(q?.i===i?'確認 ':'')+price[level]+' 顆')+'</button></div>').join('')+
+    (q?'<button id="cancelUpgrade">取消購買</button>':'')+'<div class="actions"><button id="gear">解鎖物品</button><button id="talent">永久能力</button></div><div class="actions"><button id="p1Shop">擴充工坊（測試）</button></div>');
+  save.boosts.forEach((level,i)=>{
+    const button=$('up'+i);
+    button.onclick=()=>{
+      if($('up'+i)!==button||!Progress.canWrite()||Progress.needsChoice())return;
+      if(q?.i!==i){const next=u.quote(save,i,Progress.revision);if(next)workshop(next);return}
+      const outcome=u.buy(save,q,Progress.revision,persist);
+      $('bank').textContent=save.bank;
+      workshop();if(outcome==='ok'){tone(730);toast(names[i]+'提升了！')}
+      else toast(outcome==='save-failed'?'儲存未成功，購買已撤回；請檢查本機進度。':'購買條件已改變，請重新確認。');
+    };
+  });if(q)$on('cancelUpgrade',()=>workshop());
+  $on('gear',()=>Journal.open(1));$on('talent',()=>Journal.open(2));$on('p1Shop',()=>expandedShop());
 }
 function legacyExpandedShop(q=null){
   dialog('擴充工坊 · 測試',P1Workshop.view(save,q));
@@ -4511,8 +4612,8 @@ function legacyExpandedShop(q=null){
   $on('p1Back',()=>workshop());
 }
 function expandedShop(){dialog('擴充工坊 · P1-A 試作',
- '<p>三件候選，價格、效果尚待裁決。不扣星砂、不修改已持有道具。</p>'+
- Vertical.catalog.map(o=>'<div class="jItem"><b>'+o.title+'</b><p>'+o.effect+'</p><button disabled>待價格與效果裁決</button></div>').join('')+
+ '<p>三件候選，價格已確認，效果尚待裁決。不扣星砂、不修改已持有道具。</p>'+
+ Vertical.catalog.map(o=>'<div class="jItem"><b>'+o.title+'</b><p>'+o.effect+'</p><small>'+o.price+' 顆星砂</small><button disabled>待效果裁決</button></div>').join('')+
  '<button id="p1Back">返回工坊</button>');$on('p1Back',()=>workshop())}
  $on('shop',()=>workshop());
 function resetInput(){stick=null;keys.clear();actZone='';last=0;acc=0}
@@ -4588,7 +4689,7 @@ function event(kind,data){
   }
 }
 function start(){
-  if(!loaded)return;Vertical.reset();cancelFrame();resetInput();closePanel();tone(510,.14);
+  if(!loaded||Progress.needsChoice?.())return;Vertical.reset();cancelFrame();resetInput();closePanel();tone(510,.14);
   home.hidden=true;arena.hidden=false;paused=false;
   selectedStage=P1Stages.canSelect(save,selectedStage);
   g=newRun(initial(),save.boosts.slice(),Journal.move(),Journal.item(),Journal.passives(),selectedStage);
@@ -4805,5 +4906,5 @@ window.addEventListener('pagehide',safePause);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)safePause()});
 })();
 </script>
-<div id="p1candidate" style="position:fixed;left:4px;bottom:2px;z-index:3;pointer-events:none;font:10px system-ui;color:#fff8be;text-shadow:1px 1px #123">P1-A A批 v01 可讀性與特效 · 非正式 · 立繪／價目待裁</div></body>
+<div id="p1candidate" style="position:fixed;left:4px;bottom:2px;z-index:3;pointer-events:none;font:10px system-ui;color:#fff8be;text-shadow:1px 1px #123">P1-A 卡125 工坊 A · 測試獨立存檔 · 非正式</div></body>
 </html>

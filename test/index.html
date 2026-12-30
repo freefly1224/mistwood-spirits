@@ -1902,7 +1902,9 @@ window.P1Rewards=(()=>{
     ['還魂花','首次受到致命傷時回復一半生命，每局限一次。',100],
     ['淘星袋','擊倒賺到的星砂，每 4 顆多送 1 顆。',65],
     ['雙燕鏢','每輪多射 1 發。',125],
-    ['長生枝','每 5 秒回復 5 點生命。',85]
+    ['長生枝','每 5 秒回復 5 點生命。',85],
+    ['引路鈴','拾取半徑 +65；主動出招頻率 ×0.90，不與引星鈴疊裝。',350],
+    ['換招護符','本局前兩次真實四卡選擇可指定傾向；出發前免費選擇。',500]
   ].map(([name,desc,price])=>({name,desc,price}));
 
   const groups=['狩獵','招式','歷練','勝績'];
@@ -2014,7 +2016,7 @@ window.P1Rewards=(()=>{
     best('mostKills',kills);best('mostElites',g.elites);best('stage',g.p.tier);
     best('seconds',Math.floor(g.time+1e-6));best('noHit',Math.floor(g.maxNoHit+1e-6));
     best('dashes',g.dashes);best('cards',new Set((g.taken||[]).map(c=>c.id??c)).size);
-    if(g.time+1e-6>=30&&gear>=0)add('gear',gear);
+    if(g.time+1e-6>=30&&gear>=0&&gear<=11)add('gear',gear); // Preserve legacy achievement scope.
     if(g.p.tier>=1){
       add('families',f);add('moves',weapon);
       if(g.path===0||g.path===1){
@@ -2065,6 +2067,8 @@ window.P1Rewards=(()=>{
     ['.......jlllmm','.......jlmmlj','..j..jjlmmllj','..lljlmljljj.','..lmlmjjb....','..lmlljb.....','...jjbb..jlll','.....bbjlmmlj','....bbjllmllj','...bb.jjjjjj.','..bb.........','.bb..........','.............']
   ];
   function itemIcon(i){
+    if(i===12||i===13)return window.icon(i===12?'magnet':'book'); // semantic icon, no new character art
+
     const pixels=graphics[i], paths={};
     pixels.forEach((line,y)=>[...line].forEach((pixel,x)=>{
       if(palette[pixel])paths[pixel]=(paths[pixel]||'')+'M'+x+' '+y+'h1v1h-1z';
@@ -2104,6 +2108,7 @@ window.P1Rewards=(()=>{
       '<div class="jItems">'+items.map((it,i)=>{
         const owned=s.owned.includes(i), active=s.item===i, short=s.bank<it.price;
         const action=owned?active?'卸下':'裝備':short?'差 '+(it.price-s.bank):pending===i?'確認購買':'購買';
+        if(i>=12)return '<div class="jItem'+(active?' jActive':'')+'"><div class="jTop">'+itemIcon(i)+'<b>'+it.name+'</b><small>'+(active?'裝備中':owned?'已持有':sand(it.price))+'</small></div><div>'+it.desc+'</div><button data-trialshop="1">前往擴充工坊</button></div>';
         const confirm=pending===i&&!owned;
         return '<div class="jItem'+(active?' jActive':'')+'"><div class="jTop">'+itemIcon(i)+'<b>'+it.name+'</b>'+
           '<small>'+(active?'裝備中':owned?it.price?'已持有':'免費':sand(it.price))+'</small></div>'+
@@ -2127,7 +2132,7 @@ window.P1Rewards=(()=>{
     const missing={
       families:families.map(f=>f+'系'), winners:families.map(f=>f+'系'),
       paths:['連射','重擊'], routes:families.flatMap(f=>[f+'系連射',f+'系重擊']),
-      moves:moves.map(m=>m.name),gear:items.map(it=>it.name)
+      moves:moves.map(m=>m.name),gear:items.slice(0,12).map(it=>it.name)
     };
     const familiesIcons=['skull','book','dash','trophy'];
     return '<div class="jLedger">'+icon('heart')+'<div><b>救救小靈獸</b>　'+
@@ -2183,7 +2188,8 @@ window.P1Rewards=(()=>{
     };
     body.onclick=e=>{
       const b=e.target.closest('button');if(!b||b.disabled)return;
-      const {move:weapon,gear,cancel,power}=b.dataset;
+      const {move:weapon,gear,cancel,power,trialshop}=b.dataset;
+      if(trialshop!==undefined){window.openTrialShop();return;}
       if(power!==undefined){
         const id=Number(power), p=powers[id], rec=s.journal;
         if(!p||!rec.earned[p.key])return;
@@ -2199,7 +2205,7 @@ window.P1Rewards=(()=>{
       }else if(cancel!==undefined){
         pending=-1;update(true,'[data-gear="'+cancel+'"]');
       }else if(gear!==undefined){
-        const id=Number(gear), it=items[id];if(!it)return;
+        const id=Number(gear), it=items[id];if(!it||id>=12)return;
         let notice;
         if(!s.owned.includes(id)){
           if(s.bank<it.price)return;
@@ -2278,8 +2284,8 @@ window.P1Rewards=(()=>{
     const s={journal:{stats,earned,active,unlocked},bank:int(get('bank',0)),rescues:int(get('rescues',0)),
       chosen:int(get('chosen',0),9),killsRemainder:int(get('killsRemainder',0),4),
       firstGiftClaimed:bool(get('firstGiftClaimed',false))||!!stats.runs,
-      lastBoss:int(get('lastBoss',-1),2,-1),item:int(get('item',-1),11,-1),
-      owned:list(get('owned',[0,1,2]),11),boosts:triple(get('boosts',[0,0,0]),n=>int(n,boostCap)),
+      lastBoss:int(get('lastBoss',-1),2,-1),item:int(get('item',-1),boostCap===5?13:11,-1),
+      owned:list(get('owned',[0,1,2]),boostCap===5?13:11),boosts:triple(get('boosts',[0,0,0]),n=>int(n,boostCap)),
       moves:triple(get('moves',[0,3,6]),(n,i)=>int(n,i*3+2,i*3)),
       alt:triple(get('alt',[2,3,12]),n=>{check([2,3,12].includes(n));return n})};
     if(strict)check([0,1,2].every(i=>s.owned.includes(i)));
@@ -2292,6 +2298,10 @@ window.P1Rewards=(()=>{
     check(Array.isArray(ids)&&ids.length<=128&&ids.every(v=>typeof v==='string'&&/^[a-z0-9_-]{1,80}$/i.test(v))&&new Set(ids).size===ids.length);
     s.receipts=ids.slice();
     s.p1=P1Rewards.clean(x.p1);
+    const lamp=get('campLamp',{owned:false,active:false});
+    check(obj(lamp)&&Object.keys(lamp).length===2&&typeof lamp.owned==='boolean'&&typeof lamp.active==='boolean'&&(!lamp.active||lamp.owned));
+    if(boostCap!==5)check(!lamp.owned&&!lamp.active);
+    s.campLamp={owned:lamp.owned,active:lamp.active};
     return s;
   }
   function decode(str,file=false){
@@ -2483,7 +2493,7 @@ window.P1Rewards=(()=>{
     dialog('預覽'+title,'<p>'+origin+'　·　'+(x.stamp?time(x.stamp):'舊版進度')+'。確認後'+(canWrite()?'只會取代測試進度，不合併。':'僅取代本頁記憶體，不寫入任何進度。')+'正式資料不變。</p>'+
       '<table><thead><tr><th>項目</th><th>現在</th><th>副本</th></tr></thead><tbody>'+
       ['星砂','完成局數','成就','救援','物品','取得欄位','測試商品'].map((k,i)=>'<tr><th>'+k+'</th><td>'+a[i]+'</td><td>'+b[i]+'</td></tr>').join('')+
-      '<tr><th>永久強化等級</th><td>'+save.boosts.join(' / ')+'</td><td>'+x.data.boosts.join(' / ')+'</td></tr></tbody></table><div class="saveGrid"><button id="no">取消</button><button id="yes" class="gold">確認匯入副本</button></div>','savePanel',false);
+      '<tr><th>試作裝備</th><td>'+save.owned.filter(i=>i>=12).map(i=>Journal.items[i].name).join('、')+'</td><td>'+x.data.owned.filter(i=>i>=12).map(i=>Journal.items[i].name).join('、')+'</td></tr><tr><th>營地燈罩持有</th><td>'+(save.campLamp.owned?'有':'無')+'</td><td>'+(x.data.campLamp.owned?'有':'無')+'</td></tr><tr><th>永久強化等級</th><td>'+save.boosts.join(' / ')+'</td><td>'+x.data.boosts.join(' / ')+'</td></tr></tbody></table><div class="saveGrid"><button id="no">取消</button><button id="yes" class="gold">確認匯入副本</button></div>','savePanel',false);
     on('no',back);on('yes',()=>{
       if(!canWrite()){
         install(x.data);refresh();show('session');onboard=false;closePanel();toast('已載入本頁副本，未永久儲存。');return;
@@ -3209,7 +3219,46 @@ window.Vertical=(()=>{
   save.bank=priorBank;save.boosts[q.i]=priorLevel;return 'save-failed';
  }
  const upgrade=Object.freeze({prices,value,label,badge,quote,buy,validLevel});
- const catalog=Object.freeze([{id:'trial-bell',title:'引路鈴（試作）',effect:'拾取距離較大，攻速較慢',price:350},{id:'trial-charm',title:'換招護符（試作）',effect:'技能傾向改變（待數值）',price:500},{id:'trial-lamp',title:'營地燈罩（試作）',effect:'純收藏外觀，無戰力',price:280}].map(o=>Object.freeze({...o,approved:false})));
+ // Card125 12:17 approved. Existing equipment 0–11 unchanged; new stable IDs 12/13.
+ const bellId=12,charmId=13,affinities=Object.freeze({none:'不指定',attack:'攻擊',survival:'生存',mobility:'移動與拾取'});
+ const groups=Object.freeze({attack:Object.freeze([0,1,2,3,4]),survival:Object.freeze([5,6,9]),mobility:Object.freeze([7,8])});
+ const catalog=Object.freeze([
+  Object.freeze({id:'trial-bell',gear:bellId,title:'引路鈴',effect:'拾取半徑 +65；主動出招頻率 ×0.90。與免費引星鈴只能擇一。',price:350,approved:true}),
+  Object.freeze({id:'trial-charm',gear:charmId,title:'換招護符',effect:'本局前 2 次四卡選擇，依指定傾向保留一格；第一格已符合則不額外保留。',price:500,approved:true}),
+  Object.freeze({id:'trial-lamp',title:'營地燈罩',effect:'純外觀，全部數值效果 0。永久持有，不重複收費。',price:280,combatEffect:0,approved:false,artApproved:false})
+ ]);
+ const offer=id=>catalog.find(o=>o.id===id);
+ const available=o=>!!o?.approved&&(o.gear!==undefined||o.artApproved===true);
+ const has=(s,o)=>o.gear!==undefined?s.owned.includes(o.gear):s.campLamp.owned;
+ const equipped=(s,o)=>o.gear!==undefined?s.item===o.gear:s.campLamp.active;
+ const ownedQuote=new WeakMap();
+ function trialQuote(s,id,rev){
+  const o=offer(id);if(!available(o)||has(s,o)||!Number.isSafeInteger(s.bank)||s.bank<o.price||!Number.isSafeInteger(rev))return null;
+  const q=Object.freeze({id,price:o.price,bank:s.bank,revision:rev});ownedQuote.set(q,s);return q;
+ }
+ function trialBuy(s,q,rev,commit){
+  if(!q||ownedQuote.get(q)!==s)return 'changed';
+  ownedQuote.delete(q);
+  const o=offer(q.id);
+  if(!available(o)||has(s,o)||q.price!==o.price||q.bank!==s.bank||q.revision!==rev||s.bank<o.price)return 'changed';
+  const prev={bank:s.bank,owned:s.owned.slice(),item:s.item,campLamp:{...s.campLamp}};
+  s.bank-=o.price;
+  if(o.gear!==undefined)s.owned.push(o.gear);else s.campLamp={owned:true,active:false};
+  try{if(commit()===true)return 'ok'}catch{}
+  s.bank=prev.bank;s.owned=prev.owned;s.item=prev.item;s.campLamp=prev.campLamp;return 'save-failed';
+ }
+ function trialEquip(s,id,commit){
+  const o=offer(id);if(!available(o)||!has(s,o))return 'unavailable';
+  const oldItem=s.item,oldLamp={...s.campLamp};
+  if(o.gear!==undefined)s.item=s.item===o.gear?-1:o.gear;
+  else s.campLamp={owned:true,active:!s.campLamp.active};
+  try{if(commit()===true)return 'ok'}catch{}
+  s.item=oldItem;s.campLamp=oldLamp;return 'save-failed';
+ }
+ const affinity=v=>Object.hasOwn(affinities,v)?v:'none';
+ const matches=(v,id)=>groups[v]?.includes(id)===true;
+ const trials=Object.freeze({bellId,charmId,affinities,affinity,matches,offer,available,has,equipped,quote:trialQuote,buy:trialBuy,equip:trialEquip,
+  reach:i=>i===bellId?65:i===2?45:0,rate:i=>i===bellId?.90:1});
  let last={},wake=0;
  function sound(kind,t){const spec=rates[kind];if(!spec)return;
   const gap=kind==='shoot'?.15:kind==='hit'?.1:kind==='xp'?.12:kind==='wake'?.08:.18;
@@ -3217,7 +3266,7 @@ window.Vertical=(()=>{
   const f=kind==='wake'?pent[wake++%pent.length]:spec[0];window.tone(f,spec[1],kind==='hurt'||kind==='warning'?.05:.022);
  }
  function reset(){last={};wake=0}
- return Object.freeze({artName,status,type,labels,mark,wood,tickWood,light,formation,groupPlan,trail,fxEvent,rank,upgrade,catalog,sound,reset,rates,first:g=>g.stageId==='stage-01'});
+ return Object.freeze({artName,status,type,labels,mark,wood,tickWood,light,formation,groupPlan,trail,fxEvent,rank,upgrade,catalog,trials,sound,reset,rates,first:g=>g.stageId==='stage-01'});
 })();
 </script>
 <script>// Fixed-step simulation. Positions are in world space; rendering and input live outside this module.
@@ -3248,14 +3297,14 @@ window.Vertical=(()=>{
     return {id,name,desc,icon,level};
   }
 
-  window.newRun=(hero=0,boosts=[0,0,0],move=hero*3,item=-1,passives=[],stageId=P1Stages.defaultId)=>{
+  window.newRun=(hero=0,boosts=[0,0,0],move=hero*3,item=-1,passives=[],stageId=P1Stages.defaultId,preferredAffinity="none")=>{
     const stageSpec=P1Stages.stageOrDefault(stageId), schedule=[...stageSpec.elites,stageSpec.bossAt];
     const [strength=0,vitality=0,magnet=0]=boosts;
     const maxhp=Vertical.upgrade.value(1,vitality)+(item===0?20:0);
     // Weapon selection is independent from a companion's appearance.
     const family=Math.floor(move/3);
     const moveDamage=damage[family]*[1,.82,1.2,1,1,1,1,.82,1.3][move];
-    const moveRate=(move===1?1.3:move===2?.8:1)*(item===6?1.15:1);
+    const moveRate=(move===1?1.3:move===2?.8:1)*(item===6?1.15:1)*Vertical.trials.rate(item);
     const moveCount=(family===2?(move===7?4:move===8?2:3):1)+(item===10?1:0);
     const p={x:0,y:0,hp:maxhp,maxhp,lv:1,xp:0,need:nextXP[1],evo:false,tier:0,face:1,ifr:0,dashCd:0,dashing:0,moving:false,slow:0};
     const g={state:'play',time:0,kills:0,p,choices:[],taken:[],foes:[],bullets:[],zones:[],drops:[],effects:[],boss:null,variant:0,onEvent:()=>{},
@@ -3264,6 +3313,10 @@ window.Vertical=(()=>{
       attackType:[1,5,4][family],onSpawn:null,
       multiplier:(a,e)=>window.Types?.mult(a,e.types,e.kind===4)??1};
     const upgrades=cardData.map(()=>0);
+    const affinity=item===Vertical.trials.charmId?Vertical.trials.affinity(preferredAffinity):'none';
+    let affinityEvents=0;
+    Object.defineProperty(g,'trialAffinity',{get:()=>Object.freeze({kind:affinity,events:affinityEvents,remaining:affinity==='none'?0:Math.max(0,2-affinityEvents)})});
+    
     g.lit=new Map();g.wood=Vertical.wood();g.volley=0;g.formSlot=0;g.formName=null;g.formAnchor=null;g.p1Fx={};g.p1Flowers=[];g.p1FlowerAt=-1;g.carryGroups=[];
     const superMode=window.SuperEvolution.create(window.P1Config.superEvolution,(event)=>g.onEvent(event));
     Object.defineProperty(g,'superEvolution',{get:()=>superMode.snapshot(g.time)});
@@ -3316,10 +3369,16 @@ window.Vertical=(()=>{
       upgrades.forEach((v,i)=>{if(v<cardData[i][3])pool.push(i)});
       if(pool.length<4){heal(30); return}
       g.choices=[];
-      // Leave at least one offensive option whenever one is available.
+      // Slot one retains the original offensive guarantee and random draw.
+      // Only a real four-card event spends a charm opportunity, at most two per run.
+      const prefer=affinity!=='none'&&affinityEvents<2;
+      if(prefer)affinityEvents++;
       for(let j=0;j<4;j++){
         const n=j===0 ? pool.filter(id=>id<=4).length||pool.length : pool.length;
-        const id=pool.splice(Math.floor(chance()*n),1)[0];
+        const eligible=j===1&&prefer&&!Vertical.trials.matches(affinity,g.choices[0].id)
+          ?pool.filter(id=>Vertical.trials.matches(affinity,id)):[];
+        const index=eligible.length?pool.indexOf(eligible[Math.floor(chance()*eligible.length)]):Math.floor(chance()*n);
+        const id=pool.splice(index,1)[0];
         g.choices.push(card(id,upgrades[id]+1));
       }
       g.state='level';g.onEvent('level');
@@ -3770,7 +3829,7 @@ window.Vertical=(()=>{
       }
     }
     function loot(dt){
-      const reach=Vertical.upgrade.value(2,magnet)+upgrades[8]*65+(item===2?45:0);
+      const reach=Vertical.upgrade.value(2,magnet)+upgrades[8]*65+Vertical.trials.reach(item);
       if(p.lv===1&&g.time>5) vacuum();
       for(let i=g.drops.length-1;i>=0;i--){
         const q=g.drops[i],x=p.x-q.x,y=p.y-q.y,d=len(x,y);
@@ -4541,7 +4600,7 @@ window.refreshHero=()=>{
   const t=Types.main[initial()],el=$('element');
   el.innerHTML=withType(t,'')+'系';el.style.color=colors[t];el.style.borderColor=colors[t];
   $('cname').textContent=heroName();
-  $('desc').textContent=Journal.moves[Journal.move()].name+'　·　'+['一擊炸開一群','穿過敵人，讓牠變慢','飛葉追著敵人跑'][initial()];
+  $('desc').textContent=(Journal.item()===12?'引路鈴 · 拾取更遠，主動出招慢10%　｜　':Journal.item()===13?'換招護符 · 出發前選傾向　｜　':'')+Journal.moves[Journal.move()].name+'　·　'+['一擊炸開一群','穿過敵人，讓牠變慢','飛葉追著敵人跑'][initial()];
   $('mode').textContent=save.hard?'挑戰':'一般';$('mode').setAttribute('aria-pressed',String(!!save.hard));
   paint($('hero'),getHero(chosen));
 };
@@ -4599,22 +4658,32 @@ function workshop(q=null){
   });if(q)$on('cancelUpgrade',()=>workshop());
   $on('gear',()=>Journal.open(1));$on('talent',()=>Journal.open(2));$on('p1Shop',()=>expandedShop());
 }
-function legacyExpandedShop(q=null){
-  dialog('擴充工坊 · 測試',P1Workshop.view(save,q));
-  P1Workshop.all().forEach((o,i)=>$on('p1Buy'+i,()=>{
-    if(q?.id!==o.id){const next=P1Workshop.quote(save,o.id);if(next)expandedShop(next);return;}
-    const outcome=P1Workshop.buy(save,q,persist);
-    $('bank').textContent=save.bank;
-    expandedShop();
-    toast(outcome==='ok'?'已取得測試欄位':outcome==='save-failed'?'儲存未成功，購買已撤回；請檢查本機進度。':'購買條件已改變，請重新確認。');
-  }));
-  if(q)$on('p1Cancel',()=>expandedShop());
-  $on('p1Back',()=>workshop());
+function expandedShop(q=null){
+  if(g)return;
+  const t=Vertical.trials,writable=Progress.canWrite()&&!Progress.needsChoice(),wallet=save.bank;
+  const rows=Vertical.catalog.map((o,i)=>{
+    const held=t.has(save,o),active=t.equipped(save,o),enabled=t.available(o),pending=q?.id===o.id;
+    const label=!enabled?'美術待核准・未開放':held?(o.gear!==undefined?(active?'卸下':'裝備'):(active?'恢復原樣':'套用燈罩')):wallet<o.price?'星砂不足':pending?'確認購買':'購買';
+    const note=pending?'<p>購買前 '+wallet+' → 購買後 '+(wallet-o.price)+' 星砂；永久持有，不會自動裝備。</p>':'';
+    return '<div class="jItem'+(active?' jActive':'')+'"><div class="jTop">'+icon(o.gear===12?'magnet':o.gear===13?'book':'leaf')+'<b>'+o.title+'</b><small>'+o.price+' 星砂</small></div><p>'+o.effect+'</p><small>'+(held?'已持有':active?'裝備中':'未持有')+(held&&active?' · 使用中':'')+'</small>'+note+'<button id="trialBuy'+i+'" '+(!writable||!enabled||(!held&&wallet<o.price)?'disabled':'')+'>'+label+'</button></div>';
+  }).join('');
+  dialog('擴充工坊 · 試作裝備','<p>目前星砂：<b>'+wallet+'</b>。一次購買、永久持有。每局僅裝備一件，與手冊物品共用裝備槽。'+(!writable?' 本頁無安全寫入權限，暫停操作。':'')+'</p><p>目前裝備：'+(save.item<0?'無':Journal.items[save.item].name)+'</p><div class="jItems">'+rows+'</div>'+(q?'<button id="trialCancel">取消購買</button>':'')+'<div class="actions"><button id="p1Back">返回工坊</button><button id="trialGear">查看裝備</button></div>');
+  Vertical.catalog.forEach((o,i)=>{
+    const button=$('trialBuy'+i);button.onclick=()=>{
+      if($('trialBuy'+i)!==button||button.disabled||g||!Progress.canWrite()||Progress.needsChoice())return;
+      let result;
+      if(t.has(save,o)){if(q?.id===o.id){expandedShop();return}result=t.equip(save,o.id,persist);}
+      else if(q?.id!==o.id){const next=t.quote(save,o.id,Progress.revision);if(next)expandedShop(next);return}
+      else result=t.buy(save,q,Progress.revision,persist);
+      $('bank').textContent=save.bank;refreshHero();expandedShop();
+      if(result==='ok'){tone(730);toast(t.has(save,o)?'已更新 '+o.title:'已完成')}
+      else toast(result==='save-failed'?'儲存未成功，本次操作已撤回。':'購買或裝備條件已改變，請重新確認。');
+    };
+  });
+  if(q)$on('trialCancel',()=>expandedShop());
+  $on('p1Back',()=>workshop());$on('trialGear',()=>Journal.open(1));
 }
-function expandedShop(){dialog('擴充工坊 · P1-A 試作',
- '<p>三件候選，價格已確認，效果尚待裁決。不扣星砂、不修改已持有道具。</p>'+
- Vertical.catalog.map(o=>'<div class="jItem"><b>'+o.title+'</b><p>'+o.effect+'</p><small>'+o.price+' 顆星砂</small><button disabled>待效果裁決</button></div>').join('')+
- '<button id="p1Back">返回工坊</button>');$on('p1Back',()=>workshop())}
+window.openTrialShop=()=>expandedShop();
  $on('shop',()=>workshop());
 function resetInput(){stick=null;keys.clear();actZone='';last=0;acc=0}
 function cancelFrame(){cancelAnimationFrame(frame);frame=0}
@@ -4689,10 +4758,22 @@ function event(kind,data){
   }
 }
 function start(){
-  if(!loaded||Progress.needsChoice?.())return;Vertical.reset();cancelFrame();resetInput();closePanel();tone(510,.14);
+  if(!loaded||Progress.needsChoice?.()||(g&&g.state==='play'))return;
+  const item=Journal.item();
+  if(item!==Vertical.trials.charmId){launch('none');return}
+  const t=Vertical.trials, current=g;
+  dialog('換招護符・選擇本局強化傾向','<p>前 2 次出現四張強化卡時，若第 1 格還未符合你的傾向，有合法候選才在第 2 格保留一張；不加卡、不重抽、不收費。</p><div class="grid">'+Object.entries(t.affinities).map(([k,label])=>'<button id="affinity-'+k+'" class="card">'+label+'</button>').join('')+'</div><button id="affinityCancel">取消，照原本規則出發</button><button id="affinityBack">回營地</button>','',false);
+  for(const k of Object.keys(t.affinities)){
+    const button=$('affinity-'+k);button.onclick=()=>{if($('affinity-'+k)===button&&g===current&&Journal.item()===t.charmId)launch(k)};
+  }
+  const cancel=$('affinityCancel');cancel.onclick=()=>{if($('affinityCancel')===cancel&&g===current)launch('none')};
+  $on('affinityBack',camp);
+}
+function launch(affinity){
+  if(!loaded||Progress.needsChoice?.()||(g&&g.state==='play'))return;Vertical.reset();cancelFrame();resetInput();closePanel();tone(510,.14);
   home.hidden=true;arena.hidden=false;paused=false;
   selectedStage=P1Stages.canSelect(save,selectedStage);
-  g=newRun(initial(),save.boosts.slice(),Journal.move(),Journal.item(),Journal.passives(),selectedStage);
+  g=newRun(initial(),save.boosts.slice(),Journal.move(),Journal.item(),Journal.passives(),selectedStage,affinity);
   g.runId=Progress.newId();BattleClock.reset(g);
   g.hard=!!save.hard;g.attackType=Types.main[initial()];g.p.types=defense();g.onEvent=event;
   setupFoes();lastAttack=-1;lastHud=-1;stageAt=0;turnStart=0;pickTime=0;teaching=save.journal.stats.runs?3:0;
@@ -4775,7 +4856,7 @@ function level(){
   }
   const t=p.tier;
   const evo=p.lv===9?milestone(t)+'<p class="center">'+move.branches[g.path][1]+' · '+Journal.pathEffects(g.move,g.path)[1]+'</p>':'';
-  dialog('Lv.'+p.lv+'　選一個強化',evo+'<div class="grid">'+g.choices.map((a,i)=>'<button id="pick'+i+'" class="card"><b>'+icon(a.icon)+actionNames[a.id]+'<em>'+a.level+'級</em></b><span>'+a.desc+'</span></button>').join('')+'</div><div class="frozen">戰場暫停中，慢慢選</div>','level',false);
+  dialog('Lv.'+p.lv+'　選一個強化',evo+'<div class="grid">'+g.choices.map((a,i)=>'<button id="pick'+i+'" class="card"><b>'+icon(a.icon)+actionNames[a.id]+'<em>'+a.level+'級</em></b><span>'+a.desc+'</span></button>').join('')+'</div>'+(g.trialAffinity.kind!=='none'?'<p class="center">護符傾向：'+Vertical.trials.affinities[g.trialAffinity.kind]+'・尚餘 '+g.trialAffinity.remaining+' 次保留機會</p>':'')+'<div class="frozen">戰場暫停中，慢慢選</div>','level',false);
   if(evo)evolutions();
   g.choices.forEach((a,i)=>$on('pick'+i,()=>{
     if(!g.pick(a.id))return;
@@ -4906,5 +4987,5 @@ window.addEventListener('pagehide',safePause);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)safePause()});
 })();
 </script>
-<div id="p1candidate" style="position:fixed;left:4px;bottom:2px;z-index:3;pointer-events:none;font:10px system-ui;color:#fff8be;text-shadow:1px 1px #123">P1-A 卡125 工坊 A · 測試獨立存檔 · 非正式</div></body>
+<div id="p1candidate" style="position:fixed;left:4px;bottom:2px;z-index:3;pointer-events:none;font:10px system-ui;color:#fff8be;text-shadow:1px 1px #123">P1-A 卡125 試作裝備 · 測試獨立存檔 · 非正式</div></body>
 </html>

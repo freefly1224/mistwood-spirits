@@ -627,6 +627,35 @@ summary{min-height:48px;cursor:pointer;color:#b6e8ff;font-weight:750;padding:6px
 #difficulty{border-color:#5985a7}
 #home{overflow-y:auto;overflow-x:hidden;touch-action:pan-y}
 @media(max-height:680px){#startrow{gap:5px}#startrow #start{min-height:48px}#choice{gap:4px}}
+/* Card117-C: compact direct entry, existing modal scroll on short phones. */
+#nameline{flex-wrap:wrap;gap:6px;min-width:0}
+#collection{font-size:14px;letter-spacing:0;min-width:54px;min-height:44px;padding:4px 9px;flex:none}
+#cTitleDisplay{color:#ffdf9d;font-size:13px;font-weight:700;line-height:1.25;margin-top:3px}
+#panel.cPanel{max-width:min(94vw,660px);overflow-y:auto;overflow-x:hidden;touch-action:pan-y}
+#panel.cPanel button{min-height:44px;white-space:normal;font-size:14px;line-height:1.25}
+.cTabs,.cActions,.cFriendPick{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}
+.cTabs button{flex:1 1 92px}
+.cFriendPick button{flex:1 1 80px}
+.cTabs button[aria-pressed=true],.cFriendPick button[aria-pressed=true],.cActions button[aria-pressed=true]{border-color:#ffd888;background:#685035;color:#fff7d0}
+.cIntro,.cFriend,.cTitleCard,.cOffer{background:#17334c;border:1px solid #7899b277;border-radius:11px;padding:11px;margin:8px 0;text-align:left}
+.cIntro p,.cFriend p,.cOffer p{font-size:14px;margin:5px 0;line-height:1.45;color:#e0f0f7}
+.cNote{font-size:13px;color:#bdcde1;line-height:1.5}
+.cAlbum{display:grid;gap:4px}
+.cFriend{display:grid;grid-template-columns:82px minmax(0,1fr);gap:10px;align-items:center}
+.cFriend canvas{width:100%;height:auto;background:#0a2339;border-radius:12px}
+.cFriend small,.cTitleCard small{display:block;color:#c5dbec;font-size:13px;margin-top:4px}
+.cSteps{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.cSteps span{font-size:12px;border-radius:100px;background:#102539;color:#a8b4c6;padding:3px 6px;border:1px solid #546777}
+.cSteps span.done{background:#294f46;color:#d8ffd1;border-color:#91cf9b}
+.cForms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cForms figure{margin:0;background:#132e45;border:1px solid #667d91;border-radius:10px;padding:5px;text-align:center}
+.cForms canvas{display:block;width:100%;max-width:160px;height:auto;margin:auto}
+.cForms figcaption{font-size:12px;line-height:1.4;color:#e9f1ff}
+.cTitleGroup h3{font-size:15px;color:#ffdc94;text-align:left;margin:14px 0 6px}
+.cTitleCard{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.cState{display:block;font-size:12px;color:#c0e6b8;margin-top:4px}
+@media(max-width:375px){.cFriend{grid-template-columns:62px minmax(0,1fr);gap:7px}.cTabs button{flex-basis:72px}#collection{min-width:48px}}
+
 </style></head>
 <body>
 <div id="wait" role="status">正在召集森林夥伴…</div><main id="app" hidden>
@@ -652,7 +681,7 @@ summary{min-height:48px;cursor:pointer;color:#b6e8ff;font-weight:750;padding:6px
    <button id="next" aria-label="下一隻夥伴"><i data-i="chev"></i></button>
   </div>
   <div id="choice">
-   <div id="detail" aria-live="polite"><div id="nameline"><button id="element" aria-label="屬性研究所，設定備用屬性" title="設定備用屬性"></button><strong id="cname"></strong></div><div id="desc"></div></div>
+   <div id="detail" aria-live="polite"><div id="nameline"><button id="element" aria-label="屬性研究所，設定備用屬性" title="設定備用屬性"></button><strong id="cname"></strong><button id="collection" aria-label="朋友相簿、衣櫃與稱號">相簿</button></div><div id="cTitleDisplay" hidden></div><div id="desc"></div></div>
    <div id="portraits" role="group" aria-label="選擇出戰靈獸"></div>
    <div id="startrow"><button id="stageSelect" aria-label="選擇關卡">第 1 關</button><button id="mode" aria-label="選擇遊玩模式">闖關</button><button id="difficulty" aria-label="選擇難度">普通 ×1.5</button><button id="start" class="gold"><i data-i="swords"></i>開始冒險</button></div>
   </div>
@@ -1794,9 +1823,12 @@ window.MistwoodB=(()=>{
    const record={runs:prev.runs+1,wins:prev.wins+Number(won),bestSec:Math.max(prev.bestSec,Math.min(r.limit,Math.floor(g.time+1e-7))),routes:prev.routes+Number(lit)};
    data.records[key]=record;data.receipts=[...data.receipts.slice(-127),id];
    // As elsewhere, failed persistent save is visibly session-only. Never touch story settlement.
+   const titlesBefore=g.cAlbum?MistwoodC.sync(s).titles.unlocked.slice():null;
    s.challenge=clean(data);
+   // C metadata only; still no main story rewards, clears, pity or rescue credit.
+   if(g.cAlbum)MistwoodC.recordRun(s,g,{rescueSeen:g.cRescueSeen});
    let saved=false;try{saved=commit()===true}catch{}
-   const result={key,record,won,lit,saved};settlements.set(g,result);return result;
+   const result={key,record,won,lit,saved};if(titlesBefore)result.newTitles=s.collection.titles.unlocked.filter(id=>!titlesBefore.includes(id));settlements.set(g,result);return result;
  }
  // A small first-region optional two-lamp sample, on the existing 36px trail grid.
  // No score, combat stats, currency, or P2 fog-lamp timer. Start tile and nearby
@@ -1957,7 +1989,164 @@ window.P1Rewards=(()=>{
   return Object.freeze({clean,ensure,syncAchievements,settle,view,summary});
 })();
 </script>
-<script>// The camp almanac. Battle effects live in combat.js; save data holds IDs only.
+<script>// Card117 C / V08–V10. No new character reward mapping or D currency.
+// All durable identifiers independent of local picture names and form images.
+window.MistwoodC=(()=>{
+ 'use strict';
+ const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+ const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+ const check=v=>{if(!v)throw Error('invalid C collection data')};
+ const friends=Object.freeze([
+  {id:'friend-01',slot:0,name:'松咚咚',hint:'開局夥伴・燈火系',secret:'燈火彈命中後會爆開。'},
+  {id:'friend-02',slot:1,name:'雨嘟嘟',hint:'開局夥伴・雨系',secret:'冰流能穿過敵人並使牠們變慢。'},
+  {id:'friend-03',slot:2,name:'捲捲芽',hint:'開局夥伴・芽系',secret:'飛葉會追蹤目標。'},
+  {id:'friend-10',slot:9,name:'小霧鼠',hint:'累計救援 3 次後加入',secret:'招式可以進化，牠的既有外形保持不變。'}
+ ].map(Object.freeze));
+ const friend=id=>friends.find(f=>f.id===id);
+ const bySlot=slot=>friends.find(f=>f.slot===slot);
+ const owned=(s,id)=>!!friend(id)&&(friend(id).slot!==9||s.rescues>=3);
+ const formNames=Object.freeze(['初始','第一階進化','第二階進化','超級進化']);
+ // These are real awarded starter companions and the existing rescue companion.
+ // Unmapped P1 entitlements and imported pictures are never invented as friends.
+ const countOwned=s=>friends.filter(f=>owned(s,f.id)).length;
+ // Only repeatable story income; gifts, achievement bonuses, purchases and challenge
+ // payouts are not multiplied. At four verified friends, at most +5%, rounded down.
+ const rate=s=>countOwned(s)===friends.length?.05:0;
+ const stars=(s,g,base)=>g?.cAlbum===true&&g.runSpec?.mode!=='challenge'&&Number.isSafeInteger(base)&&base>=0?Math.floor(base*rate(s)):0;
+ const slots=Object.freeze(['back','chest','head']);
+ // Preview-only neutral anchor sample. Actual character art/compatible four-form
+ // layers are a separate art handoff; approval required before grant or equip.
+ const art=Object.freeze([Object.freeze({id:'anchor-sample',label:'星紋定位樣板',slot:'chest',approved:false,previewOnly:true,
+  formLayers:Object.freeze([.67,.65,.63,.63].map(y=>Object.freeze({x:.66,y,size:.12,kind:'pin'})))})]);
+ const getOffer=id=>art.find(o=>o.id===id);
+ function completeLayers(o){
+  return !!o&&slots.includes(o.slot)&&Array.isArray(o.formLayers)&&o.formLayers.length===4&&
+   o.formLayers.every(l=>obj(l)&&l.kind==='pin'&&['x','y','size'].every(k=>Number.isFinite(l[k])&&l[k]>0&&l[k]<=1)&&l.x+l.size/2<=1&&l.y+l.size/2<=1&&l.x-l.size/2>=0&&l.y-l.size/2>=0)
+ }
+ // Only approved four-form assets, bound to explicit stable friend IDs.
+ const compatible=(o,id)=>!!friend(id)&&completeLayers(o)&&o.approved===true&&o.previewOnly!==true&&Array.isArray(o.friendIds)&&o.friendIds.includes(id);
+ const titleDefs=Object.freeze([
+  {id:'story-1',group:'闖關',name:'曙光同行',desc:'完成一局闖關',ok:s=>(s.journal?.stats?.wins||0)>=1},
+  {id:'story-10',group:'闖關',name:'森林長伴',desc:'累計闖關通關 10 次',ok:s=>(s.journal?.stats?.wins||0)>=10},
+  {id:'challenge-1',group:'挑戰',name:'霧中行者',desc:'任一區域挑戰成功一次',ok:s=>Object.values(s.challenge?.records||{}).some(r=>r.wins>=1)},
+  {id:'challenge-route',group:'挑戰',name:'兩燈引路',desc:'第一關挑戰完成亮路並成功',ok:s=>Object.entries(s.challenge?.records||{}).some(([k,r])=>k.startsWith('stage-01:')&&r.routes>=1)},
+  {id:'badge-first',group:'闖關',name:'初次探險',desc:'達成林間初試成就',ok:s=>s.journal?.earned?.first===true},
+  {id:'badge-ghost',group:'闖關',name:'穿霧無痕',desc:'達成穿霧無痕成就',ok:s=>s.journal?.earned?.ghost===true},
+  {id:'album-4',group:'收集',name:'朋友滿座',desc:'實際擁有目前四位朋友',ok:s=>countOwned(s)===friends.length},
+  {id:'album-secret',group:'收集',name:'相簿有光',desc:'首次解開一位朋友的小祕密',ok:s=>Object.keys(s.collection?.wins||{}).length>0},
+  {id:'workshop-5',group:'工坊',name:'星砂巧手',desc:'任一工坊強化達 5 級',ok:s=>s.boosts?.includes(5)},
+  {id:'workshop-wear',group:'工坊',name:'衣櫃收藏家',desc:'首次穿戴一件已取得且核准的相容外觀',ok:s=>(s.collection?.wardrobe?.worn||[]).length>0},
+  {id:'play-rescue',group:'陪玩',name:'小小守護者',desc:'累計完成救援 1 次',ok:s=>(s.rescues||0)>=1},
+  {id:'play-rescue3',group:'陪玩',name:'小霧的朋友',desc:'累計救援 3 次',ok:s=>(s.rescues||0)>=3}
+ ].map(Object.freeze));
+ const title=id=>titleDefs.find(t=>t.id===id);
+ const titleGroups=Object.freeze(['闖關','挑戰','收集','工坊','陪玩']);
+ const distinct=(x,max,f)=>{check(Array.isArray(x)&&x.length<=max&&new Set(x).size===x.length&&x.every(f));return x.slice()};
+ function empty(){return {version:1,seen:[],forms:{},wins:{},wardrobe:{owned:[],equipped:{},worn:[]},titles:{unlocked:[],selected:null}}}
+ function clean(input,s){
+  if(input===undefined)return empty();
+  check(obj(input)&&input.version===1&&Object.keys(input).every(k=>['version','seen','forms','wins','wardrobe','titles'].includes(k)));
+  const ret=empty();ret.seen=distinct(input.seen,friends.length,id=>!!friend(id));
+  check(obj(input.forms)&&obj(input.wins));
+  for(const [id,v] of Object.entries(input.forms)){
+   check(owned(s,id));ret.forms[id]=distinct(v,4,n=>Number.isInteger(n)&&n>=0&&n<=3);
+   check(ret.forms[id].includes(0));
+  }
+  for(const [id,v] of Object.entries(input.wins)){check(owned(s,id)&&v===true&&ret.forms[id]?.includes(0));ret.wins[id]=true;}
+  const w=input.wardrobe,t=input.titles;check(obj(w)&&obj(t)&&obj(w.equipped));
+  ret.wardrobe.owned=distinct(w.owned,art.length,id=>{const o=getOffer(id);return !!o&&o.approved===true&&completeLayers(o)});
+  ret.wardrobe.worn=distinct(w.worn,art.length,id=>ret.wardrobe.owned.includes(id));
+  for(const [id,eq] of Object.entries(w.equipped)){
+   check(owned(s,id)&&obj(eq));const out={};
+   for(const [slot,item] of Object.entries(eq)){const o=getOffer(item);check(slots.includes(slot)&&o?.slot===slot&&ret.wardrobe.owned.includes(item)&&compatible(o,id));out[slot]=item}
+   ret.wardrobe.equipped[id]=out;
+  }
+  ret.titles.unlocked=distinct(t.unlocked,titleDefs.length,id=>!!title(id));
+  check(t.selected===null||ret.titles.unlocked.includes(t.selected));ret.titles.selected=t.selected;
+  return ret
+ }
+ function ensure(s){return s.collection??=empty()}
+ function sync(s){
+  const c=ensure(s);
+  // Migration relies solely on evidence in the existing save: starter ownership,
+  // completed rescue count and already achieved titles. No guessed past forms.
+  for(const f of friends)if((owned(s,f.id)||(f.slot===9&&s.rescues>0))&&!c.seen.includes(f.id))c.seen.push(f.id);
+  for(const t of titleDefs)if(!c.titles.unlocked.includes(t.id)&&t.ok(s))c.titles.unlocked.push(t.id);
+  return c
+ }
+ function recordRun(s,g,{storyWin=false,rescueSeen=false}={}){
+  if(!g?.cAlbum||!['win','dead'].includes(g.state))return;
+  const c=sync(s),id=g.cFriend;
+  if(owned(s,id)){
+   const forms=c.forms[id]??(c.forms[id]=[]);
+   for(const n of [0,...(g.cForms||[])])if(Number.isInteger(n)&&n>=0&&n<=3&&!forms.includes(n))forms.push(n);
+   forms.sort((a,b)=>a-b);
+   if(storyWin&&g.state==='win')c.wins[id]=true;
+  }
+  if(rescueSeen&&!c.seen.includes('friend-10'))c.seen.push('friend-10');
+  sync(s);
+ }
+ const stage=(s,id)=>owned(s,id)?(s.collection?.wins?.[id]===true?3:2):(s.collection?.seen?.includes(id)||id==='friend-10'&&s.rescues>0)?1:0;
+ function start(s,g,slot){
+  g.cAlbum=true;const f=bySlot(slot);g.cFriend=f&&owned(s,f.id)?f.id:null;
+  g.cForms=[0];g.cRescueSeen=false;
+ }
+ function event(g,k){if(!g?.cAlbum)return;
+  if(k==='rescue'||k==='rescued')g.cRescueSeen=true;
+  const n=k==='evolve'?g.p.tier:k==='superStart'?3:null;
+  if(Number.isInteger(n)&&n>=0&&n<=3&&!g.cForms.includes(n))g.cForms.push(n)
+ }
+ function selectTitle(s,id,commit){
+  const c=sync(s),t=c.titles;
+  if(id!==null&&!t.unlocked.includes(id))return 'unavailable';
+  if(t.selected===id)return 'ok';const prior=t.selected;t.selected=id;
+  try{if(commit()===true)return 'ok'}catch{}
+  t.selected=prior;return 'save-failed'
+ }
+ // Future D batch will supply explicit approved products/price/transaction.
+ // This primitive only equips an already held, valid, all-four-form cosmetic.
+ function tryEquip(s,id,item,commit,lookup=getOffer){
+  if(!owned(s,id))return 'unavailable';
+  const c=ensure(s),w=c.wardrobe,old=JSON.parse(JSON.stringify(w)),priorTitles=c.titles.unlocked.slice();
+  if(item===null){delete w.equipped[id];}
+  else{
+   const o=lookup(item);if(!compatible(o,id)||!w.owned.includes(item))return 'unavailable';
+   const set=w.equipped[id]??(w.equipped[id]={});set[o.slot]=item;
+   if(!w.worn.includes(item))w.worn.push(item);
+  }
+  sync(s);
+  try{if(commit()===true)return 'ok'}catch{}
+  c.wardrobe=old;c.titles.unlocked=priorTitles;return 'save-failed'
+ }
+ // Same visual layer resolver for four forms; never returns combat values.
+ function layers(s,id,form,lookup=getOffer){
+  if(!owned(s,id)||!Number.isInteger(form)||form<0||form>3)return [];
+  const w=s.collection?.wardrobe;if(!w)return [];
+  return slots.flatMap(slot=>{const item=w.equipped?.[id]?.[slot],o=item?lookup(item):null;
+   return w.owned.includes(item)&&compatible(o,id)?[{...o.formLayers[form],slot}]:[];})
+ }
+ function layerDraw(c,l,x,y,w,h){
+  c.save();c.translate(x+l.x*w,y+l.y*h);const r=l.size*Math.min(w,h)/2;
+  c.fillStyle='#f6cc79';c.strokeStyle='#6d5336';c.lineWidth=Math.max(1,r*.12);c.beginPath();
+  c.moveTo(0,-r);c.lineTo(r*.55,-r*.25);c.lineTo(r,0);c.lineTo(r*.55,r*.25);c.lineTo(0,r);c.lineTo(-r*.55,r*.25);c.lineTo(-r,0);c.lineTo(-r*.55,-r*.25);c.closePath();c.fill();c.stroke();
+  c.restore()
+ }
+ // Camp / portrait compositor. A real approved layer can feed the same resolver
+ // from every view in a later art handoff. Current release has no approved layer.
+ function compose(canvas,source,layersToDraw){
+  if(!layersToDraw.length){window.paint(canvas,source);return;}
+  const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+  c.clearRect(0,0,w,h);c.imageSmoothingEnabled=source.width>88;
+  for(const l of layersToDraw.filter(l=>l.slot==='back'))layerDraw(c,l,0,0,w,h);
+  c.drawImage(source,0,0,w,h);
+  for(const l of layersToDraw.filter(l=>l.slot!=='back'))layerDraw(c,l,0,0,w,h);
+  canvas.style.imageRendering=source.width>88?'auto':'pixelated';
+ }
+ return Object.freeze({friends,friend,bySlot,owned,countOwned,formNames,rate,stars,slots,art,getOffer,completeLayers,compatible,
+  titleDefs,title,titleGroups,empty,clean,ensure,sync,recordRun,stage,start,event,selectTitle,tryEquip,layers,layerDraw,compose});
+})();
+
+// The camp almanac. Battle effects live in combat.js; save data holds IDs only.
 (() => {
   'use strict';
   const families=['火','冰','草'], elements=['flame','ice','leaf'];
@@ -2094,6 +2283,7 @@ window.P1Rewards=(()=>{
       return {duplicate:true,kill:0,evo:0,boss:0,bonus:0,gift:0,medals:[],total:0,
         previousRemainder:remainder,remainder,rescued:false,rescues:s.rescues,unlockedRescue:false};
     }
+    const cBefore=g.cAlbum?MistwoodC.sync(s).titles.unlocked.slice():null;
     const weapon=moves[g.move]?g.move:s.moves[whole(chosen)%3], f=Math.floor(weapon/3);
     const gear=g.item??s.item, won=g.state==='win';
     const previousRemainder=s.killsRemainder, kills=whole(g.kills);
@@ -2128,9 +2318,11 @@ window.P1Rewards=(()=>{
         earned[a.key]=true;medals.push({name:a.name,reward:a.reward});
       }
     }
-    const total=kill+evo+boss+bonus+gift+medals.reduce((n,m)=>n+m.reward,0);
+    // C: never multiply a first gift or one-time achievement reward.
+    const albumBonus=MistwoodC.stars(s,g,kill+evo+boss+bonus);
+    const total=kill+evo+boss+bonus+gift+albumBonus+medals.reduce((n,m)=>n+m.reward,0);
     const acquisition=P1Rewards.settle(s,g);
-    const receipt={acquisition,kill,evo,boss,bonus,gift,medals,total,previousRemainder,remainder,
+    const receipt={acquisition,kill,evo,boss,bonus,gift,albumBonus,medals,total,previousRemainder,remainder,
       rescued,rescues,unlockedRescue};
     settlements.set(g,receipt);
     syncPowers(s.journal);
@@ -2139,6 +2331,9 @@ window.P1Rewards=(()=>{
     s.rescues=rescues;
     s.bank+=total;
     if(id)s.receipts=[...receipts.slice(-127),id];
+    MistwoodC.recordRun(s,g,{storyWin:won,rescueSeen:g.cRescueSeen||rescued});
+    if(s.collection)MistwoodC.sync(s);
+    if(cBefore)receipt.newTitles=s.collection.titles.unlocked.filter(id=>!cBefore.includes(id));
     window.persist();
     return receipt;
   }
@@ -2398,6 +2593,11 @@ window.P1Rewards=(()=>{
     check(obj(lamp)&&Object.keys(lamp).length===2&&typeof lamp.owned==='boolean'&&typeof lamp.active==='boolean'&&(!lamp.active||lamp.owned));
     if(boostCap!==5)check(!lamp.owned&&!lamp.active);
     s.campLamp={owned:lamp.owned,active:lamp.active};
+    // C is additive only in the isolated test namespace. Never interpret
+    // foreign/formal imports as collection progress.
+    if(boostCap!==5)check(x.collection===undefined);
+    s.collection=MistwoodC.clean(x.collection,s);
+    MistwoodC.sync(s);
     return s;
   }
   function decode(str,file=false){
@@ -2585,10 +2785,13 @@ window.P1Rewards=(()=>{
     if(canWrite())on('erase',()=>confirmClear(false));
   }
   function preview(x,title,back){
+    const album=d=>[MistwoodC.countOwned(d),Object.keys(d.collection.wins).length,d.collection.titles.unlocked.length,d.collection.wardrobe.owned.length];
+    const ca=album(save),cb=album(x.data);
     const a=stats(save),b=stats(x.data),origin=x.source==='spirits'?'原版或舊共用備份（來源版本可能混合）':x.source==='legacy'?'舊格式（來源未確認，可能混合）':'測試版備份';
     dialog('預覽'+title,'<p>'+origin+'　·　'+(x.stamp?time(x.stamp):'舊版進度')+'。確認後'+(canWrite()?'只會取代測試進度，不合併。':'僅取代本頁記憶體，不寫入任何進度。')+'正式資料不變。</p>'+
       '<table><thead><tr><th>項目</th><th>現在</th><th>副本</th></tr></thead><tbody>'+
       ['星砂','完成局數','成就','救援','物品','取得欄位','測試商品'].map((k,i)=>'<tr><th>'+k+'</th><td>'+a[i]+'</td><td>'+b[i]+'</td></tr>').join('')+
+      ['相簿朋友','已解開小祕密','已解鎖稱號','衣櫃持有'].map((k,i)=>'<tr><th>'+k+'</th><td>'+ca[i]+'</td><td>'+cb[i]+'</td></tr>').join('')+
       '<tr><th>試作裝備</th><td>'+save.owned.filter(i=>i>=12).map(i=>Journal.items[i].name).join('、')+'</td><td>'+x.data.owned.filter(i=>i>=12).map(i=>Journal.items[i].name).join('、')+'</td></tr><tr><th>營地燈罩持有</th><td>'+(save.campLamp.owned?'有':'無')+'</td><td>'+(x.data.campLamp.owned?'有':'無')+'</td></tr><tr><th>永久強化等級</th><td>'+save.boosts.join(' / ')+'</td><td>'+x.data.boosts.join(' / ')+'</td></tr></tbody></table><div class="saveGrid"><button id="no">取消</button><button id="yes" class="gold">確認匯入副本</button></div>','savePanel',false);
     on('no',back);on('yes',()=>{
       if(!canWrite()){
@@ -4719,7 +4922,18 @@ function getHero(i,tier=0,motion=0){
   const code=custom(i,tier);
   return (code&&Pics.get(code))||(i===9?foeSprite(0,motion):spiritSprite(i%3,tier,motion));
 }
-window.heroSprite=(t,fr)=>getHero(chosen,t,fr);
+// Original sprite source stays separate from the purely visual wardrobe composite.
+const cComposites=new WeakMap();
+function displayHero(i,tier=0,motion=0,form=tier){
+  const base=getHero(i,Math.min(2,tier),motion),f=MistwoodC.bySlot(i);
+  const layers=f?MistwoodC.layers(save,f.id,form):[];
+  if(!layers.length)return base;
+  let cached=cComposites.get(base);if(!cached)cComposites.set(base,cached=new Map());
+  const key=JSON.stringify(layers);
+  if(!cached.has(key)){const c=document.createElement('canvas');c.width=c.height=Math.max(base.width,192);MistwoodC.compose(c,base,layers);cached.set(key,c)}
+  return cached.get(key)
+}
+window.heroSprite=(t,fr)=>displayHero(chosen,t,fr,g?.superEvolution?.phase==='active'?3:t);
 const defense=()=>Pics.types(custom(chosen,g.p.tier))||(chosen===9?[0]:[[1],[2,9],[4]][initial()]);
 function norm(){
   Journal.ensure();
@@ -4729,7 +4943,7 @@ function norm(){
 }
 norm();
 function choose(i){
-  if(g)return;
+  if(g||!heros.includes(i))return;
   chosen=i;save.chosen=i;persist();refreshHero();tone([480,655,565][initial()]);
   $('hero').animate?.([{translate:'0 0'},{translate:'0 -10%'},{translate:'0 0'}],{duration:save.lowFx?1:260});
 }
@@ -4743,16 +4957,20 @@ window.refreshHero=()=>{
   for(const i of heros){
     const b=document.createElement('button'),c=document.createElement('canvas');c.width=c.height=160;
     b.setAttribute('aria-pressed',String(chosen===i));b.setAttribute('aria-label',heroName(i));b.title=heroName(i);
-    b.onclick=()=>choose(i);b.append(c);paint(c,getHero(i));$('portraits').append(b);
+    b.onclick=()=>choose(i);b.append(c);paint(c,displayHero(i));$('portraits').append(b);
     if(i===chosen)requestAnimationFrame(()=>b.scrollIntoView?.({block:'nearest',inline:'nearest'}))
   }
   $('bank').textContent=save.bank;
   const t=Types.main[initial()],el=$('element');
   el.innerHTML=withType(t,'')+'系';el.style.color=colors[t];el.style.borderColor=colors[t];
   $('cname').textContent=heroName();
-  $('desc').textContent=(Journal.item()===12?'引路鈴 · 拾取更遠，主動出招慢10%　｜　':Journal.item()===13?'換招護符 · 出發前選傾向　｜　':'')+Journal.moves[Journal.move()].name+'　·　'+['一擊炸開一群','穿過敵人，讓牠變慢','飛葉追著敵人跑'][initial()];
+  const c= MistwoodC.sync(save),title=MistwoodC.title(c.titles.selected);
+  $('cTitleDisplay').textContent=title?('稱號・'+title.name):'';
+  $('cTitleDisplay').hidden=!title;
+  $('collection').setAttribute('aria-label','朋友相簿、衣櫃與稱號，已擁有 '+MistwoodC.countOwned(save)+' / '+MistwoodC.friends.length);
+  $('desc').textContent=(chosen>=3&&chosen<9?'本機匯入試用・不計入相簿　｜　':'')+(Journal.item()===12?'引路鈴 · 拾取更遠，主動出招慢10%　｜　':Journal.item()===13?'換招護符 · 出發前選傾向　｜　':'')+Journal.moves[Journal.move()].name+'　·　'+['一擊炸開一群','穿過敵人，讓牠變慢','飛葉追著敵人跑'][initial()];
   refreshRunSelection();
-  paint($('hero'),getHero(chosen));
+  paint($('hero'),displayHero(chosen));
 };
 let selectedStage=P1Stages.defaultId,selectedMode='story',selectedDifficulty=MistwoodB.defaultDifficulty;
 function refreshRunSelection(){
@@ -4798,6 +5016,78 @@ $on('difficulty',()=>{
   for(const k of Object.keys(MistwoodB.density))$on('difficulty-'+k,()=>{if(g)return;selectedDifficulty=k;refreshRunSelection();closePanel()});
 });
 $on('journal',()=>Journal.open());$on('skin',()=>Pics.open());
+// C menus share the existing accessible scrollable dialog. No new store,
+// currency, random reward, notification pressure or gameplay dependency.
+const cTabs={album:'朋友相簿',wardrobe:'朋友衣櫃',titles:'旅記牌・稱號'};
+const cLive=()=>!g&&loaded&&!Progress.needsChoice();
+const cWritable=()=>cLive()&&Progress.canWrite();
+const cTabBar=tab=>'<nav class="cTabs" aria-label="收藏分類">'+Object.entries(cTabs).map(([id,label])=>'<button id="ctab-'+id+'" aria-pressed="'+(id===tab)+'">'+label+'</button>').join('')+'</nav>';
+const cBind=(id,fn)=>{const b=$(id);if(!b)return;b.onclick=()=>{if($(id)===b&&!b.disabled&&cLive())fn()}};
+const cName=f=>f.name;
+function cCollection(tab='album',focus=null,preview=null){
+ if(!cLive())return;
+ const C=MistwoodC,c=C.sync(save),f=C.friend(focus)||C.bySlot(chosen)||C.friends[0],writable=cWritable();
+ let body=cTabBar(tab);
+ if(!writable)body+='<p class="cNote">本頁無安全儲存權限，可瀏覽，暫不變更衣櫃或稱號。</p>';
+ if(tab==='album'){
+  const total=C.friends.length,got=C.countOwned(save),n=C.rate(save)*100;
+  body+='<div class="cIntro"><b>朋友相簿 '+got+' / '+total+'</b><p>先認識牠、帶牠回營地，再一起闖關解開小祕密。擁有與出戰分開；只認實際取得記錄。</p><p>現有四位全部收集：可重複取得的闖關星砂 +5%（向下取整，不含成就、首局禮）；目前 +'+n+'%。</p></div><div class="cAlbum">';
+  for(const a of C.friends){
+   const stage=C.stage(save,a.id),forms=c.forms[a.id]||[],has=C.owned(save,a.id),active=has&&chosen===a.slot;
+   body+='<article class="cFriend"><canvas id="cPortrait'+a.slot+'" width="128" height="128" aria-label="'+(stage?cName(a):'未發現朋友')+'"></canvas><div><b>'+(stage?cName(a):'尚未見過的朋友')+'</b><small>'+a.hint+'</small><div class="cSteps">'+['見過','叫醒','小祕密'].map((x,i)=>'<span class="'+(stage>i?'done':'')+'">'+(stage>i?'✓ ':'')+x+'</span>').join('')+'</div>'+
+    '<p>'+(stage===3?a.secret:has?'帶牠完成一次闖關，就能解開小祕密。':stage===1?'救援記錄：'+Math.min(3,save.rescues)+' / 3':'在森林冒險時遇到牠。')+'</p>'+
+    (has?'<small>本版實戰見過型態 '+forms.length+' / 4</small><div class="cActions"><button id="cChoose'+a.slot+'" '+(active?'disabled':'')+'>'+(active?'目前出戰':'設為出戰')+'</button><button id="cDress'+a.slot+'">看四態／衣櫃</button></div>':'')+'</div></article>';
+  }
+  body+='</div><p class="cNote">首通／成就／重刷的獎勵欄位尚未配對定版新角色，原取得紀錄照存，不灌入圖鑑或自動出戰。本機匯入圖亦非取得證據。</p><button id="cAcq">查看取得欄位</button>';
+  dialog('朋友相簿',body,'cPanel');
+  for(const a of C.friends){
+   const cv=$('cPortrait'+a.slot);
+   if(C.stage(save,a.id))paint(cv,displayHero(a.slot));
+   else {const ctx=cv.getContext('2d');ctx.fillStyle='#263a4d';ctx.beginPath();ctx.arc(64,64,48,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ffdda1';ctx.font='bold 50px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('?',64,66)}
+   if(C.owned(save,a.id)){
+    cBind('cChoose'+a.slot,()=>{if(C.owned(save,a.id)&&heros.includes(a.slot)){choose(a.slot);cCollection('album')}});
+    cBind('cDress'+a.slot,()=>cCollection('wardrobe',a.id));
+   }
+  }
+  cBind('cAcq',()=>Journal.open(3));
+ }else if(tab==='wardrobe'){
+  const valid= C.owned(save,f.id)?f:C.friends[0];
+  const current=c.wardrobe.equipped[valid.id]||{};
+  const sample=C.getOffer(preview);
+  body+='<div class="cIntro"><b>'+valid.name+'・四態預覽</b><p>外觀僅改畫面，所有戰鬥數值為 0。四個型態都相容且美術核准的外觀才可裝備。可先預覽再選；商店與確定購買留 D 批，不會在這裡扣星砂。</p></div><div class="cFriendPick">'+C.friends.filter(a=>C.owned(save,a.id)).map(a=>'<button id="cFriend'+a.slot+'" aria-pressed="'+(a.id===valid.id)+'">'+a.name+'</button>').join('')+'</div>'+
+  '<div class="cForms">'+C.formNames.map((name,i)=>'<figure><canvas width="192" height="192" id="cForm'+i+'" aria-label="'+valid.name+' '+name+'"></canvas><figcaption>'+name+(i===3?'（原型示意，正式滿燈圖待交）':valid.slot===9&&i>0?'（既有外形不變）':'')+'</figcaption></figure>').join('')+'</div>'+
+  '<div class="cIntro"><b>目前穿戴：'+(Object.values(current).map(id=>C.getOffer(id)?.label).filter(Boolean).join('、')||'原裝')+'</b><p>已持有 '+c.wardrobe.owned.length+' 件外觀・持有不等於穿戴。預覽不增加持有或稱號。</p></div><div class="cActions"><button id="cBase" aria-pressed="'+(!sample)+'">原裝預覽</button><button id="cSample" aria-pressed="'+(sample?.previewOnly===true)+'">星紋定位樣板（試戴）</button></div>'+
+  '<p class="cNote">定位樣板只示範四態共用圖層與錨點，並非定版美術。未核准、不可購買或裝備、不會入庫。</p><button id="cShopGate" disabled>外觀商店・等待定版圖資與 D 批</button>'+
+  C.art.filter(o=>!o.previewOnly).map((o,i)=>'<article class="cOffer"><b>'+o.label+'</b><p>'+(C.compatible(o,valid.id)?'四態相容':'不相容／待核准')+'</p><button id="cPreview'+i+'">預覽</button><button id="cEquip'+i+'" '+(!writable||!C.compatible(o,valid.id)||!c.wardrobe.owned.includes(o.id)?'disabled':'')+'>確認裝備</button></article>').join('')+
+  '<button id="cUnequip" '+(!writable||!Object.keys(current).length?'disabled':'')+'>卸下全部外觀</button>';
+  dialog('朋友衣櫃',body,'cPanel');
+  for(let i=0;i<4;i++){
+   const cv=$('cForm'+i),base=getHero(valid.slot,Math.min(i,2)),layers=sample&&C.completeLayers(sample)?[{...sample.formLayers[i],slot:sample.slot}]:[];
+   C.compose(cv,base,layers);
+  }
+  for(const a of C.friends.filter(a=>C.owned(save,a.id)))cBind('cFriend'+a.slot,()=>cCollection('wardrobe',a.id));
+  cBind('cSample',()=>cCollection('wardrobe',valid.id,'anchor-sample'));
+  cBind('cBase',()=>cCollection('wardrobe',valid.id,null));
+  C.art.filter(o=>!o.previewOnly).forEach((o,i)=>{
+   cBind('cPreview'+i,()=>cCollection('wardrobe',valid.id,o.id));
+   cBind('cEquip'+i,()=>{if(!cWritable())return;const r=C.tryEquip(save,valid.id,o.id,persist);refreshHero();cCollection('wardrobe',valid.id);toast(r==='ok'?'裝備完成':r==='save-failed'?'未儲存，已撤回':'尚不可裝備')});
+  });
+  cBind('cUnequip',()=>{if(!cWritable())return;const r=C.tryEquip(save,valid.id,null,persist);refreshHero();cCollection('wardrobe',valid.id);toast(r==='ok'?'已卸下，仍保留持有': '未能儲存')});
+ }else{
+  const t=c.titles,active=C.title(t.selected);
+  body+='<div class="cIntro"><b>旅記牌 '+t.unlocked.length+' / '+C.titleDefs.length+'</b><p>目前展示：'+(active?.name||'不展示')+'。首次達成永久解鎖，任選一個顯示，不加戰力也不給星砂。</p><button id="cNoTitle" '+(!writable||!active?'disabled':'')+'>不展示稱號</button></div>';
+  for(const group of C.titleGroups){
+   body+='<section class="cTitleGroup"><h3>'+group+'</h3>'+C.titleDefs.filter(d=>d.group===group).map(d=>{const i=C.titleDefs.indexOf(d),have=t.unlocked.includes(d.id),sel=t.selected===d.id;return '<article class="cTitleCard"><div><b>'+d.name+'</b><small>'+d.desc+'</small><span class="cState">'+(sel?'展示中':have?'已解鎖':'尚未達成')+'</span></div><button id="cTitle'+i+'" '+(!writable||!have||sel?'disabled':'')+'>'+(sel?'展示中':have?'展示':'未解鎖')+'</button></article>'}).join('')+'</section>';
+  }
+  dialog('旅記牌・稱號',body,'cPanel');
+  const select=id=>{if(!cWritable())return;const r=C.selectTitle(save,id,persist);refreshHero();cCollection('titles');if(r==='save-failed')toast('儲存失敗，展示已撤回')};
+  cBind('cNoTitle',()=>select(null));
+  C.titleDefs.forEach((d,i)=>cBind('cTitle'+i,()=>select(d.id)));
+ }
+ for(const id of Object.keys(cTabs))cBind('ctab-'+id,()=>cCollection(id,focus));
+}
+
+$on('collection',()=>cCollection('album'));
 $on('element',()=>Types.open());
 function help(){
   dialog('森林指南','<div class="guide"><p><b>拖著走，夥伴會自己攻擊。</b><br>撿亮晶晶升級。紅圈出現就離開，快被包圍時按衝刺。</p><p>每關有兩隻菁英。55 秒左右，進綠圈站滿 3 秒可以救夥伴。首領時間依關卡，打贏才過關。</p><p>' + (chosen===9?'救援夥伴在第 5 級選招式路線，第 9 級強化招式，外形不變。':'第 5 級選路線，第 9 級再進化。') + '看到「不太有效」就試試右下角換招！</p></div>'+
@@ -4898,6 +5188,7 @@ function setupFoes(){
   g.foes.forEach(g.onSpawn);
 }
 function event(kind,data){
+  MistwoodC.event(g,kind);
   Vertical.sound(kind,g.time);
   switch(kind){
     case 'brightRoute':message('兩盞燈連起來了！亮路完成',2.8);break;
@@ -4954,7 +5245,7 @@ function launch(affinity){
   Vertical.reset();cancelFrame();resetInput();closePanel();tone(510,.14);
   home.hidden=true;arena.hidden=false;paused=false;
   g=newRun(initial(),save.boosts.slice(),Journal.move(),Journal.item(),Journal.passives(),selectedStage,affinity,runSpec);
-  g.runId=Progress.newId();BattleClock.reset(g);
+  g.runId=Progress.newId();MistwoodC.start(save,g,chosen);BattleClock.reset(g);
   g.attackType=Types.main[initial()];g.p.types=defense();g.onEvent=event;
   setupFoes();lastAttack=-1;lastHud=-1;stageAt=0;turnStart=0;pickTime=0;teaching=save.journal.stats.runs?3:0;
   $('bossbar').hidden=true;$('stats').replaceChildren();$('toast').hidden=true;
@@ -5067,15 +5358,15 @@ function finish(){
   cancelFrame();resetInput();
   if(g.runSpec?.mode==='challenge'){
     const r=MistwoodB.settle(save,g,persist),win=g.state==='win';
-    dialog(win?'挑戰成功':'挑戰未達標','<div class="center"><b>'+P1Stages.label(g.stageId)+' · '+MistwoodB.names[g.runSpec.difficulty]+' · 限時存活</b><p>'+fmt(g.time)+' / '+fmt(g.runSpec.limit)+'　·　擊倒 '+g.kills+'</p>'+(g.bRoute?'<p>亮路樣本：'+(MistwoodB.routeComplete(g)?'兩盞燈已連通':'尚未連通')+'（選做，不影響通關）</p>':'')+(r?.record?'<p>個人紀錄：成功 '+r.record.wins+' / '+r.record.runs+' 局；最長 '+fmt(r.record.bestSec)+'</p>':'')+'<p>挑戰紀錄獨立保存，不改闖關首通、保底、星砂或救援；挑戰獎勵等 D 批接入。</p></div>'+(g.bRoute?Vertical.trail(g):'')+(storageNotice()?'<p class="saveAlert" role="alert">進度還沒存好，請匯出備份。</p>':'')+'<div class="actions"><button id="homebtn">回營地</button><button id="retry" class="gold">再玩一次</button></div>','result',false);
+    dialog(win?'挑戰成功':'挑戰未達標','<div class="center"><b>'+P1Stages.label(g.stageId)+' · '+MistwoodB.names[g.runSpec.difficulty]+' · 限時存活</b><p>'+fmt(g.time)+' / '+fmt(g.runSpec.limit)+'　·　擊倒 '+g.kills+'</p>'+(g.bRoute?'<p>亮路樣本：'+(MistwoodB.routeComplete(g)?'兩盞燈已連通':'尚未連通')+'（選做，不影響通關）</p>':'')+(r?.newTitles?.length?'<p>解鎖稱號：'+r.newTitles.map(id=>MistwoodC.title(id).name).join('、')+'</p>':'')+(r?.record?'<p>個人紀錄：成功 '+r.record.wins+' / '+r.record.runs+' 局；最長 '+fmt(r.record.bestSec)+'</p>':'')+'<p>挑戰紀錄獨立保存，不改闖關首通、保底、星砂或救援；挑戰獎勵等 D 批接入。</p></div>'+(g.bRoute?Vertical.trail(g):'')+(storageNotice()?'<p class="saveAlert" role="alert">進度還沒存好，請匯出備份。</p>':'')+'<div class="actions"><button id="homebtn">回營地</button><button id="retry" class="gold">再玩一次</button></div>','result',false);
     $on('homebtn',camp);$on('retry',start);tone(win?860:330,.21);return;
   }
   const r=Journal.settle(g,chosen),win=g.state==='win',t=g.p.tier;
   const nextId=win?P1Stages.next(g.stageId):null, canNext=nextId&&P1Stages.unlocked(save,nextId);
   const highlight=Vertical.first(g)?(win?'好久沒有人陪我玩了。燈還給你。':'天亮了！呼嚕熊說，明天再來玩。'):r.unlockedRescue?'新夥伴加入營地！':r.rescued?'救到了小夥伴！':win?'守住了森林！':t===2?(chosen===9?heroName(chosen,t)+'的招式變強了！':'完成第三階進化！'):g.elites?'擊退菁英！':'這次擊倒了 '+g.kills+' 隻！';
   const next=Vertical.first(g)&&win?'咦？這排小小的腳印是誰的？':r.unlockedRescue?'回營地試試新夥伴吧！':r.remainder?'再打 '+(5-r.remainder)+' 隻就多 1 顆星砂':!t?'下次試著升到第 5 級':!win?'等紅圈出現再衝刺':'換個夥伴再來一次';
-  const sums=[['擊倒 '+g.kills+' 隻'+(r.previousRemainder?'，上局帶入 '+r.previousRemainder+' 隻':''),r.kill],[chosen===9?'升到第 5 級':'首次進化',r.evo],['擊退首領',r.boss],['淘星袋',r.bonus],['首局禮',r.gift],...r.medals.map(v=>[v.name,v.reward])];
-  dialog(win?'冒險成功':'回營地休息一下','<div class="center"><canvas id="resultpic" width="180" height="180"></canvas><div id="highlight"></div><div class="muted">'+fmt(g.time)+'　·　Lv.'+g.p.lv+'　·　擊倒 '+g.kills+'</div><div class="income">'+icon('gem')+' +'+r.total+' 星砂</div>'+(r.medals.length?'<div>'+icon('trophy')+' '+r.medals[0].name+(r.medals.length>1?' 等 '+r.medals.length+' 個新成就':'')+'</div>':'')+'<p>'+next+'</p>'+P1Rewards.summary(r.acquisition)+'</div>'+
+  const sums=[['朋友相簿加成（最高 5%）',r.albumBonus||0],['擊倒 '+g.kills+' 隻'+(r.previousRemainder?'，上局帶入 '+r.previousRemainder+' 隻':''),r.kill],[chosen===9?'升到第 5 級':'首次進化',r.evo],['擊退首領',r.boss],['淘星袋',r.bonus],['首局禮',r.gift],...r.medals.map(v=>[v.name,v.reward])];
+  dialog(win?'冒險成功':'回營地休息一下','<div class="center"><canvas id="resultpic" width="180" height="180"></canvas><div id="highlight"></div><div class="muted">'+fmt(g.time)+'　·　Lv.'+g.p.lv+'　·　擊倒 '+g.kills+'</div><div class="income">'+icon('gem')+' +'+r.total+' 星砂</div>'+(r.albumBonus?'<p>朋友相簿 +'+r.albumBonus+' 星砂</p>':'')+(r.newTitles?.length?'<p>解鎖稱號：'+r.newTitles.map(id=>MistwoodC.title(id).name).join('、')+'</p>':'')+(r.medals.length?'<div>'+icon('trophy')+' '+r.medals[0].name+(r.medals.length>1?' 等 '+r.medals.length+' 個新成就':'')+'</div>':'')+'<p>'+next+'</p>'+P1Rewards.summary(r.acquisition)+'</div>'+
     (Vertical.first(g)?Vertical.trail(g):'')+
     (storageNotice()?'<p class="saveAlert" role="alert">進度還沒存好。回營地點存檔按鈕，重試或匯出。</p>':'')+
     '<p>闖關 · '+P1Stages.label(g.stageId)+' · '+MistwoodB.names[g.runSpec.difficulty]+(win?' · 已通關':' · 尚未通關')+'</p><div class="actions"><button id="homebtn">換夥伴</button><button class="gold" id="retry">再玩一次</button></div>'+(canNext?'<div class="actions"><button class="gold" id="nextStage">前往下一關</button></div>':'')+

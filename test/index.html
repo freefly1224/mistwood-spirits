@@ -656,6 +656,12 @@ summary{min-height:48px;cursor:pointer;color:#b6e8ff;font-weight:750;padding:6px
 .cState{display:block;font-size:12px;color:#c0e6b8;margin-top:4px}
 @media(max-width:375px){.cFriend{grid-template-columns:62px minmax(0,1fr);gap:7px}.cTabs button{flex-basis:72px}#collection{min-width:48px}}
 
+/* Home and milestone art only; no new save setting. */
+@keyframes mistwoodMotionBreathe{0%,100%{transform:scale(.975)}50%{transform:scale(1.025)}}
+#hero{animation:mistwoodMotionBreathe 2.85s ease-in-out infinite}
+body.quiet #hero{animation:none}
+@media(prefers-reduced-motion:reduce){#hero{animation:none!important}}
+
 </style></head>
 <body>
 <div id="wait" role="status">正在召集森林夥伴…</div><main id="app" hidden>
@@ -3626,7 +3632,7 @@ window.Vertical=(()=>{
     Object.defineProperty(g,'trialAffinity',{get:()=>Object.freeze({kind:affinity,events:affinityEvents,remaining:affinity==='none'?0:Math.max(0,2-affinityEvents)})});
     
     g.lit=new Map();g.wood=Vertical.wood();g.volley=0;g.formSlot=0;g.formName=null;g.formAnchor=null;g.p1Fx={};g.p1Flowers=[];g.p1FlowerAt=-1;g.carryGroups=[];if(g.runSpec)g.bRoute=MistwoodB.makeRoute(g);
-    const superMode=window.SuperEvolution.create(window.P1Config.superEvolution,(event)=>g.onEvent(event));
+    const superMode=window.SuperEvolution.create(window.P1Config.superEvolution,(event)=>{if(event==='superStart')window.MistwoodMotion?.evolve(p,g.time);g.onEvent(event)});
     Object.defineProperty(g,'superEvolution',{get:()=>superMode.snapshot(g.time)});
     // Never mutate the saved loadout. Each activated passive can fire once per run.
     const ready=new Set(powerNames.map((_,i)=>i).filter(i=>passives[i]).slice(0,2));
@@ -3671,7 +3677,7 @@ window.Vertical=(()=>{
       if(p.lv===5||p.lv===9){
         p.evo=true;p.tier++;heal(30);p.ifr=Math.max(p.ifr,p.lv===5&&activate(3)?4:1.1);
         vacuum();sparks(p.x,p.y,colors[hero],22);ring(p.x,p.y,155,colors[hero],.65);
-        g.onEvent('evolve');
+        window.MistwoodMotion?.evolve(p,g.time);g.onEvent('evolve');
       }
       const pool=[];
       upgrades.forEach((v,i)=>{if(v<cardData[i][3])pool.push(i)});
@@ -3740,7 +3746,7 @@ window.Vertical=(()=>{
       lastHurt=g.time;
       p.hp=Math.max(0,p.hp-amount);p.ifr=.75;p.slow=slow;
       fx('text',p.x,p.y-32,17,'#ff868b',.75,'−'+amount,0,-45);sparks(p.x,p.y,'#ff8e96',7);
-      g.onEvent('hurt');
+      window.MistwoodMotion?.hurt(p,g.time);g.onEvent('hurt');
       if(p.hp>0&&p.hp<p.maxhp*.3&&activate(5))heal(20);
       if(p.hp===0&&item===8&&!g.revived){
         g.revived=true;p.ifr=2;p.slow=0;heal(Math.ceil(p.maxhp/2));
@@ -3767,7 +3773,7 @@ window.Vertical=(()=>{
         e.shieldFlash=.16;
         if(!dealt)return;
       }
-      e.hp=Math.max(0,e.hp-dealt);e.flash=.085;
+      e.hp=Math.max(0,e.hp-dealt);e.flash=.085;window.MistwoodMotion?.hurt(e,g.time);
       if(slow>0)e.slow=Math.max(e.slow,slow);
       fx('text',e.x+chance()*10-5,e.y-e.r,13,color,.44,String(dealt),0,-40);
       g.onEvent('hit',{x:e.x,y:e.y});Vertical.fxEvent(g,'hit',e);
@@ -3917,7 +3923,7 @@ window.Vertical=(()=>{
         fx('spark',h.x+(e.x-h.x)*j/9,h.y+(e.y-h.y)*j/9,2.5,color,.18);
       }
       // A single weak tap with no projectile, splash, upgrades or chain.
-      hit(e,7,color,0,g.attackType);
+      window.MistwoodMotion?.attack(h,g.time,e.x-h.x,e.y-h.y);hit(e,7,color,0,g.attackType);
     }
     function projectile(x,y,a,s,r,color,enemy,dmg,slow=0,attackType=g.attackType){
       const b={x,y,r,vx:Math.cos(a)*s,vy:Math.sin(a)*s,color,enemy,dmg,slow,attackType,life:enemy?4:1.05,
@@ -3970,7 +3976,7 @@ window.Vertical=(()=>{
       }
       // Preserve fractions of a fixed step so firing-rate upgrades add their full effect.
       shot=Math.max(-dt,shot)+pace[family]/((1+upgrades[1]*.22+.09*p.tier)*moveRate*(rapid?1.25:1));
-      g.onEvent('shoot');
+      window.MistwoodMotion?.attack(p,g.time,closest.x-p.x,closest.y-p.y);g.onEvent('shoot');
     }
     function impact(b,e){
       if(family===0){
@@ -4077,7 +4083,7 @@ window.Vertical=(()=>{
           projectile(e.x,e.y,dir,(type===0?148:type===1?187:175)*(g.hard?1.15:1),7,c,true,g.hard?15:12,type===1?1.25:0,e.types?.[0]??0);
         }
         if(g.hard||type===0)projectile(e.x,e.y,aim,219,9,c,true,15,0,e.types?.[0]??0);
-        pattern++;e.attack=(type===0?2.05:type===1?1.45:1.8)*(rage?.77:1)*(g.hard?.8:1);
+        window.MistwoodMotion?.attack(e,g.time,p.x-e.x,p.y-e.y);pattern++;e.attack=(type===0?2.05:type===1?1.45:1.8)*(rage?.77:1)*(g.hard?.8:1);
       }
       if(e.zone<=0){
         const status=type===1?1.1:0,atk=e.types?.[0]??0;
@@ -4101,14 +4107,14 @@ window.Vertical=(()=>{
           if(e.attack<=0&&d<310){
             const count=e.elite?3:1;
             for(let i=0;i<count;i++)projectile(e.x,e.y,a+.27*(i-(count-1)/2),146,6,'#ff77c7',true,9,0,e.types?.[0]??0);
-            e.attack=e.elite?2:3.35;
+            window.MistwoodMotion?.attack(e,g.time,p.x-e.x,p.y-e.y);e.attack=e.elite?2:3.35;
           }
         }
         if(e.kind===3){
           if(e.charge>0){a=e.angle;s=280;e.charge-=dt}
           else if(e.windup>0){
             s=0;e.windup-=dt;
-            if(e.windup<=0)e.charge=.55;
+            if(e.windup<=0){e.charge=.55;window.MistwoodMotion?.attack(e,g.time,Math.cos(e.angle),Math.sin(e.angle))}
           }else if(d<180&&e.attack<=0){
             e.attack=3.6;e.windup=.57;e.angle=a;ring(e.x,e.y,e.r+18,'#ffa56f',.55);
           }
@@ -4135,7 +4141,7 @@ window.Vertical=(()=>{
         if(e.slow>0)s*=e.kind===4?.86:.55;
         e.vx=Math.cos(a)*s;e.vy=Math.sin(a)*s;
         e.x+=e.vx*dt;e.y+=e.vy*dt;
-        if(d<e.r+12&&!(e.kind===4&&Vertical.first(g)&&g.wood.phase==='stun'))hurt(e.elite?15:[9,8,9,13,18][e.kind],0,e.types?.[0]??0);
+        if(d<e.r+12&&!(e.kind===4&&Vertical.first(g)&&g.wood.phase==='stun')){const before=p.ifr;hurt(e.elite?15:[9,8,9,13,18][e.kind],0,e.types?.[0]??0);if(before<=0&&p.ifr>0)window.MistwoodMotion?.attack(e,g.time,p.x-e.x,p.y-e.y)}
         if(g.state!=='play')return;
       }
       // Soft separation keeps dense waves readable while preserving a path through them.
@@ -4194,6 +4200,7 @@ window.Vertical=(()=>{
         const speed=159*(1+upgrades[7]*.12)*(p.slow>0?.63:1)*(item===3?1.12:1)*superMode.speed();
         p.x+=mx*speed*dt;p.y+=my*speed*dt;
       }
+      window.MistwoodMotion?.aim(p,p.moving?mx:0,p.moving?my:0);
       if(Vertical.first(g)){
         Vertical.light(g);
         if(g.boss?.hp>0){
@@ -4234,7 +4241,78 @@ window.Vertical=(()=>{
     return g;
   };
 })();
-</script><script>// Arena art in world pixels. The simulation owns every timer and hitbox.
+</script><script>// Pure presentation. No game state writes, persistence, RNG, timers or hitboxes.
+// WeakMaps are scoped to the actual actor objects, discarded with the run.
+(() => {
+ 'use strict';
+ const {sin,cos,exp,PI,hypot,min,max}=Math, tau=2*PI;
+ const records=new WeakMap();
+ const config=Object.freeze({breath:.025,lean:6*PI/180,bounce:2,attackSec:.18,attackSize:.055,
+   hurtSec:.085,hurtSize:2.5,flashSec:.045,flashGap:.36,evolveSec:.34,evolveScale:.09,evolveFlashSec:.075,
+   fullGlowBase:.4,fullGlowDelta:.10,denseAt:64});
+ const clamp=(x,a,b)=>max(a,min(b,x));
+ const quiet=()=>!!window.save?.lowFx||!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+ const get=(a)=>{let r=records.get(a);if(!r){r={lean:0,t:null,x:a.x,y:a.y,dx:0,dy:0,attack:null,hurt:-Infinity,evolve:-Infinity};records.set(a,r)}return r};
+ function attack(actor,t,dx,dy){
+   if(!actor||!Number.isFinite(t))return;
+   const d=hypot(dx,dy);if(!(d>0))return;
+   const r=get(actor);r.attack={at:t,x:dx/d,y:dy/d};
+ }
+ function hurt(actor,t){if(actor&&Number.isFinite(t)){const r=get(actor);if(t-r.hurt>=config.flashGap)r.hurt=t}}
+ function evolve(actor,t){if(actor&&Number.isFinite(t))get(actor).evolve=t}
+ function aim(actor,dx,dy){
+   if(!actor)return;
+   const r=get(actor),n=hypot(dx,dy);
+   r.dx=n?dx/n:0;r.dy=n?dy/n:0;
+ }
+ // Return only presentation data. Use game time so pause/reopen cannot
+ // accumulate a burst; the draw never calls Math.random or mutates an actor.
+ const identity=Object.freeze({sx:1,sy:1,lean:0,x:0,y:0,flash:0,frame:0});
+ function pose(actor,t,size,{phase=0,player=false,helper=false,simple=false,off=false,stopped=false}={}){
+   if(!actor||off)return identity;
+   // On crowded screens keep ordinary enemies breathing in one uniform scale.
+   // No per-frame record allocation, velocity normalisation or spring step.
+   if(simple){
+     const b=config.breath*sin(t*tau/(2.5+.35*cos(phase))+phase);
+     const age=t-(records.get(actor)?.hurt??-Infinity);
+     const flash=age>=0&&age<config.flashSec?.32*(1-age/config.flashSec):0;
+     return {sx:1+b,sy:1+b,lean:0,x:0,y:0,flash,frame:0};
+   }
+   const r=get(actor),dt=r.t===null?1/60:clamp(t-r.t,0,.12);
+   const vx=player?r.dx:(helper?(actor.x-r.x):(actor.vx||0)),vy=player?r.dy:(helper?(actor.y-r.y):(actor.vy||0));
+   const d=hypot(vx,vy),moving=!stopped&&(player?!!actor.moving&&d>0:d>(helper?.01:.05));
+   const sign=moving?vx/(d||1):0;
+   const target=config.lean*sign;
+   r.lean+= (target-r.lean)*(1-exp(-dt*14));
+   if(Math.abs(r.lean)<.0001)r.lean=0;
+   r.t=t;r.x=actor.x;r.y=actor.y;
+   // Distinct phase/period for every existing enemy, no random draw.
+   const theta=t*tau/(2.5+.35*cos(phase))+phase;
+   const breath=config.breath*sin(theta);
+   const step=moving?sin(t*14+phase):0;
+   const av=r.attack?t-r.attack.at:Infinity;
+   const pulse=av>=0&&av<config.attackSec?sin(PI*clamp((av+.016)/config.attackSec,0,1)):0;
+   const hv=t-r.hurt,ev=t-r.evolve;
+   // The observer is set only by actual HP damage; never repeat an
+   // invulnerability blink. Boss shield-only reactions do not count as HP hits.
+   const hitAge=hv;
+   const hit=hitAge>=0&&hitAge<config.hurtSec?1-hitAge/config.hurtSec:0;
+   const flash=hitAge>=0&&hitAge<config.flashSec?.32*(1-hitAge/config.flashSec):0;
+   const creating=ev>=0&&ev<config.evolveSec?1-ev/config.evolveSec:0;
+   const grow=config.evolveScale*creating*creating;
+   const evoTint=ev>=0&&ev<config.evolveFlashSec?.33*(1-ev/config.evolveFlashSec):0;
+   // Full pose for player, helper, boss, elite and low-density ordinary mobs.
+   const f=config.attackSize*size*pulse;
+   return {sx:1+breath+grow,sy:1+breath+grow,lean:r.lean,
+     x:(r.attack?.x||0)*f+(hit?config.hurtSize*hit*sin(hitAge*103):0),
+     y:(r.attack?.y||0)*f-(!moving?0:config.bounce*(1+step)/2),
+     flash:max(flash,evoTint),frame:moving?+(step>0):0};
+ }
+ function glow(t,off){return off?config.fullGlowBase:config.fullGlowBase+config.fullGlowDelta*sin(t*tau/2.9)}
+ window.MistwoodMotion=Object.freeze({config,quiet,attack,hurt,evolve,aim,pose,glow,identity});
+})();
+
+// Arena art in world pixels. The simulation owns every timer and hitbox.
 (() => {
   'use strict';
   const tau=Math.PI*2,{cos,sin,round,min,max,hypot}=Math;
@@ -4295,10 +4373,10 @@ window.Vertical=(()=>{
   function fxQuiet(){return !!window.save?.lowFx||!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches}
   function sprite(c,art,x,y,size,face,flash=0,pose=null){
     const a=round(x),b=round(y),half=size/2;
-    c.save();c.translate(a,b);
-    if(face<0)c.scale(-1,1);
+    c.save();c.translate(a+(pose?.x||0),b+(pose?.y||0));
     // Bottom-centre pivot preserves the foot plane; restrained proportions.
-    if(pose){c.translate(0,half);c.rotate(pose.lean);c.scale(pose.sx,pose.sy);c.translate(0,-half)}
+    if(pose){c.translate(0,half);if(pose.lean)c.rotate(pose.lean);c.scale(pose.sx,pose.sy);c.translate(0,-half)}
+    if(face<0)c.scale(-1,1);
     c.imageSmoothingEnabled=art.width>88;
     c.drawImage(art,-half,-half,size,size);
     if(flash>0){
@@ -4404,7 +4482,7 @@ window.Vertical=(()=>{
   }
   function warning(c,z,t,first=false){
     const {x,y,r}=z,charge=1-z.t/z.duration;
-    const pulse=first?(aQuiet()?.5:.5+.5*sin(t*4)):(window.save?.lowFx?.5:.5+.5*sin(t*16));
+    const pulse=fxQuiet()?.5:first?.5+.5*sin(t*4):.5+.5*sin(t*16);
     c.save();c.beginPath();c.arc(x,y,r,0,tau);c.clip();
     c.strokeStyle='#ff7d8060';c.lineWidth=3;c.beginPath();
     for(let xx=-2*r;xx<=2*r;xx+=15){c.moveTo(x+xx,y-r);c.lineTo(x+xx+2*r,y+r)}
@@ -4430,7 +4508,7 @@ window.Vertical=(()=>{
     c.fillStyle=e.windup>.15?'#ff947c':'#ffdf9f';
     c.fillRect(0,-r,len,2);c.fillRect(0,r-2,len,2);
     for(let j=len;j>7;j-=32){
-      const v=j-10+(t*36%9);
+      const v=j-10+(fxQuiet()?0:t*36%9);
       poly(c,'#ff695c',[v-5,-7,v,-7,v+7,0,v,7,v-5,7,v+2,0],'#501531',2);
     }
     c.restore();
@@ -4440,18 +4518,18 @@ window.Vertical=(()=>{
   const companionSizes=[66,72,76],mobSizes=[42,40,44,52];
   const bossSize=(w,h)=>min(144,max(106,2*round(min(w,h)*.18)));
   const foeArt=(code,kind=0,frame=0)=>(code&&window.Pics?.get(code))||window.foeSprite(kind,frame);
-  function enemy(c,g,e,t,bossSide){
+  function enemy(c,g,e,t,bossSide,motionOff,dense){
     const {kind,x,y,elite,phase}=e,boss=kind===4;
     const size=boss?bossSide:elite?70:mobSizes[kind];
-    const sway=sin(t*(kind===1?13:boss?3.8:8)+phase),lift=kind===1?5:boss?5:kind===0?2.5:1.5;
-    const cy=y+round(sway*lift)-1,frame=+(sway>0);
+    const pose=window.MistwoodMotion.pose(e,t,size,{phase:phase||0,off:motionOff,simple:dense&&!boss&&!elite,stopped:boss&&g.wood?.phase==='stun'});
+    const cy=y-1,frame=pose.frame;
     const aura=boss?bossColors[g.variant]:'#ffcb57';
     oval(c,x,y+size*.34,size*.37,size*.113,'#020d21a8');
     if(boss||elite){
       glow(c,x,y,size*.86,aura,.46);
       oval(c,x,y+size*.29,size*.53,size*.18,null,aura+'ae',2);
       for(let j=0;j<5;j++){
-        const a=t*(boss?1.2:2)+j*tau/5;
+        const a=(motionOff?0:t*(boss?1.2:2))+j*tau/5;
         c.fillStyle=aura;c.fillRect(round(x+cos(a)*.54*size)-2,round(y+size*(.29+.18*sin(a)))-2,4,4);
       }
     }
@@ -4464,9 +4542,9 @@ window.Vertical=(()=>{
     }
     const art=foeArt(e.code,kind,frame);
     if(e.p1Group?.kind==='carry'&&!e.p1Group.anchor.released){disk(c,x,y+size*.45,6,'#ffdf80','#825a31',1)}else if(e.p1Group?.kind==='roll'){ring(c,x,y,size*.54,'#c1e8ff',2,t*2,tau)}
-    sprite(c,art,x,cy,size,e.face,window.save?.lowFx?0:e.flash/.1);
+    sprite(c,art,x,cy,size,e.face,pose.flash,motionOff?null:pose);
     if(boss&&e.hp<e.maxhp*.45){
-      const a=t*2;
+      const a=motionOff?0:t*2;
       for(let j=0;j<3;j++)ring(c,x,y,size*.51,aura+'cc',2,a+j*tau/3,.73);
     }
     if(elite)c.drawImage(crown,round(x)-11,round(cy-size*.5-19));
@@ -4479,7 +4557,7 @@ window.Vertical=(()=>{
     }
     if(boss&&e.shieldFlash>0){
       c.save();c.globalAlpha=.35+e.shieldFlash*2;
-      for(let i=0;i<3;i++)ring(c,x,cy,size*.48,'#b6f5ff',2.3,i*tau/3-t*.7,.91);
+      for(let i=0;i<3;i++)ring(c,x,cy,size*.48,'#b6f5ff',2.3,i*tau/3-(motionOff?0:t*.7),.91);
       c.restore();
     }
     if(e.types?.length&&window.Types){
@@ -4527,22 +4605,14 @@ window.Vertical=(()=>{
   }
   function player(c,g,t,previewArt){
     const p=g.p,{x,y,tier}=p,foot=y+19+tier, color=elements[g.attackType]||'#ffbb54';
-    const first=Vertical.first(g),quiet=first&&fxQuiet(),family=(g.hero??0)%3;
-    const cadence=first?(p.moving?[17,13,20][family]:[3.5,2.5,4.7][family]):p.moving?17:4;
-    const step=quiet?0:sin(t*cadence),frame=quiet?0:p.moving?+(step>0):t%4.3>4.14?2:0;
-    const art=previewArt||window.heroSprite(tier,frame),size=companionSizes[tier];
-    // A fresh projectile exposes an existing release timestamp via its life.
-    // No anticipatory frame invents a timing cue or changes hitboxes.
-    let release=0;
-    if(first&&!quiet)for(const b of g.bullets){
-      if(!b.enemy&&b.life<=1.05&&b.life>=.94&&!b.p1Return?.returning)release=max(release,(b.life-.94)/.11)
+    const first=Vertical.first(g),quiet=fxQuiet(),family=(g.hero??0)%3;
+    const size=companionSizes[tier],pose=window.MistwoodMotion.pose(p,t,size,{player:true,phase:family*1.9+.75,off:quiet});
+    const art=previewArt||window.heroSprite(tier,pose.frame),lift=0;
+    // Still at the same centre, no pulsing collision radius.
+    if(g.superEvolution?.phase==='active'){
+      glow(c,x,y,57+tier*3,'#ffdc87',window.MistwoodMotion.glow(t,quiet));
+      ring(c,x,y,45+tier*3,'#ffdc87',3,0,tau);
     }
-    const breath=quiet?0:(p.moving?.018:.022)*step;
-    const dash=quiet?0:min(1,p.dashing/.21||0),push=release*.04;
-    const pose=!first||quiet?null:{sx:1+breath*.5+push,sy:1-breath-push*.5,lean:(p.moving?[.045,.025,.035][family]:.006)*step+.025*release+.035*dash};
-    // Small actual-release recoil highlights character action without shifting the collision centre.
-    if(g.superEvolution?.phase==='active')ring(c,x,y,45+tier*3,'#ffdc87',3,quiet?0:t*.8,tau);
-    const lift=!first?round(step*(p.moving?2.6:1.7)):quiet?0:p.moving?-round((1+step)*[1.2,1.5,2.5][family]):0;
     const anchor=y-2-footLift(art,tier);
     glow(c,x,y,58+tier*11,color,.37+.11*tier);
     oval(c,x,foot,bodyRadius,7,'#051126de','#082135',5);
@@ -4553,7 +4623,7 @@ window.Vertical=(()=>{
       for(let j=0;j<3;j++)ring(c,x,y,32+tier*2,aura,2.5,(quiet?0:t*4)+j*tau/3,.63);
     }
     // Gentle single tint while invulnerable; no rapid blink/strobe.
-    sprite(c,art,x,anchor+lift,size,p.face,first?(p.ifr>0&&!quiet?.17:0):(p.ifr>0&&!window.save?.lowFx?.22+.2*sin(t*30):0),pose);
+    sprite(c,art,x,anchor+lift,size,p.face,pose.flash,quiet?null:pose);
     c.beginPath();c.ellipse(x,foot,bodyRadius,7,0,.15,Math.PI-.15);
     c.lineWidth=3.5;c.strokeStyle='#07172cb0';c.stroke();
     c.lineWidth=2;c.strokeStyle=cream;c.stroke();
@@ -4711,15 +4781,12 @@ window.Vertical=(()=>{
     if(g.rescue){
       const {x,y,r,progress,inside,code}=g.rescue;
       disk(c,x,y,r,'#28c68a42','#143342',6);
-      ring(c,x,y,r,'#77ffc6',3);
-      ring(c,x,y,r-5,'#fff0a0',5,-Math.PI/2,tau*progress);
-      sprite(c,foeArt(code),x,y,35,1);
-      c.save();c.textAlign='center';c.textBaseline='middle';c.font='bold 16px system-ui';
-      const remaining=Math.max(1,Math.ceil(3*(1-progress)));
-      if(Vertical.first(g)){const note=inside?'救援 '+remaining+' 秒':'進圈停留3秒';c.restore();aPill(c,x,y-r-14,note,'#aeffdb',15)}else{const note=inside?'再等 '+remaining+' 秒':'救救我！';c.fillStyle='#09283a';c.fillRect(x-44,y-r-26,88,24);c.fillStyle='#aeffdb';c.fillText(note,x,y-r-14);c.restore()}
+      const rp=window.MistwoodMotion.pose(g.rescue,t,35,{phase:4.2,off:fxQuiet()});
+      sprite(c,foeArt(code),x,y,35,1,0,fxQuiet()?null:rp);
+
     }
     
-    for(const e of g.foes)if(e.windup>0||e.charge>0)charge(c,e,t);
+
     for(const d of g.drops){
       if(!near(d,24))continue;
       const item=d.heal?3:d.value>2?2:d.value>1?1:0,img=items[item];
@@ -4728,12 +4795,13 @@ window.Vertical=(()=>{
       glow(c,x,y,item>=2?23:15,['#1af3e5','#aa73ff','#ffd06a','#ff507c'][item],.53);
       c.drawImage(img,x-(img.width>>1),y-(img.width>>1));
     }
-    const bossSide=bossSize(w,h);
-    for(const e of foes)enemy(c,g,e,t,bossSide);
+    const bossSide=bossSize(w,h),motionOff=fxQuiet(),dense=foes.length>=window.MistwoodMotion.config.denseAt;
+    for(const e of foes)enemy(c,g,e,t,bossSide,motionOff,dense);
     if(g.helper){
       const f=g.helper;
       oval(c,f.x,f.y+10,15,5,'#18654d88','#73ffc5',1.5);
-      sprite(c,foeArt(f.code),f.x,f.y,27,f.face);
+      const hp=window.MistwoodMotion.pose(f,t,27,{phase:2.1,helper:true,off:motionOff});
+      sprite(c,foeArt(f.code),f.x,f.y,27,f.face,hp.flash,motionOff?null:hp);
       disk(c,f.x,f.y-17,3,'#78ffba','#113827');
     }
     const batch=[];
@@ -4752,7 +4820,7 @@ window.Vertical=(()=>{
     for(const b of g.bullets)if(b.enemy&&near(b,20))shot(c,b,family);
     numbers(c,batch,w,h);
     // Four tiers are visual-only; never warp simulation, collision or input. LowFx keeps only essential marks.
-    const visual=g.p1Fx||{},quiet=Vertical.first(g)?aQuiet():!!window.save?.lowFx;
+    const visual=g.p1Fx||{},quiet=fxQuiet();
     if(visual.small&&t-visual.small.at<.18){
       const e=visual.small,k=max(0,1-(t-e.at)/.18);
       // Keep impacts small: exact event position, no false attack-area outline.
@@ -4806,15 +4874,29 @@ window.Vertical=(()=>{
       c.strokeStyle='#182a38';c.lineWidth=5;const word=g.wood.feint?'熊耳動了一下……還沒喊！':{count:'一……二……三……（走）',stop:'木頭人！放開手指',stun:'呼嚕熊笑到頭暈'}[g.wood.phase];
       c.strokeText(word,p.x,p.y-60);c.fillText(word,p.x,p.y-60);c.restore();
     }
-    for(const z of g.zones)if(near(z,z.r))warning(c,z,t,Vertical.first(g));
+
     c.restore();
     if(p.hp<p.maxhp*.28||p.slow>0){
       const tone=p.slow>0?'#48cfff':'#ff3242',r=hypot(w,h)*.5;
       const edge=c.createRadialGradient(w/2,h/2,r*.4,w/2,h/2,r);
       edge.addColorStop(0,tone+'00');edge.addColorStop(1,tone+'70');c.fillStyle=edge;
-      c.globalAlpha=.55+.22*sin(t*5);c.fillRect(0,0,w,h);c.globalAlpha=1;
+      c.globalAlpha=fxQuiet()?.55:.55+.22*sin(t*5);c.fillRect(0,0,w,h);c.globalAlpha=1;
     }
     if(g.boss?.hp>0)compass(c,w,h,g.boss,p,g.variant,h/2+lead);
+    aFormationGuide(c,g,w,h,ox,oy,stick);
+    // Screen-space formation first; then world-space danger and rescue.
+    c.save();c.translate(ox,oy);
+    for(const e of g.foes)if(e.windup>0||e.charge>0)charge(c,e,t);
+    for(const z of g.zones)if(near(z,z.r))warning(c,z,t,Vertical.first(g));
+    if(g.rescue){
+      const {x,y,r,progress,inside}=g.rescue;
+      ring(c,x,y,r,'#77ffc6',3);
+      ring(c,x,y,r-5,'#fff0a0',5,-Math.PI/2,tau*progress);
+      c.save();c.textAlign='center';c.textBaseline='middle';c.font='bold 16px system-ui';
+      const remaining=Math.max(1,Math.ceil(3*(1-progress)));
+      if(Vertical.first(g)){const note=inside?'救援 '+remaining+' 秒':'進圈停留3秒';c.restore();aPill(c,x,y-r-14,note,'#aeffdb',15)}else{const note=inside?'再等 '+remaining+' 秒':'救救我！';c.fillStyle='#09283a';c.fillRect(x-44,y-r-26,88,24);c.fillStyle='#aeffdb';c.fillText(note,x,y-r-14);c.restore()}
+    }
+    c.restore();
     if(g.rescue&&(!near(g.rescue,-28))){
       const q=g.rescue,x=q.x-p.x,y=q.y-p.y,k=min((w/2-30)/Math.abs(x||.01),(h/2-78)/Math.abs(y||.01));
       const cx=w/2+x*k,cy=h/2+y*k;
@@ -4822,7 +4904,6 @@ window.Vertical=(()=>{
       sprite(c,foeArt(q.code),cx,cy,29,1);
       c.save();c.translate(cx,cy);c.rotate(Math.atan2(y,x));poly(c,'#83ffc8',[19,-6,27,0,19,6],ink,2);c.restore();
     }
-    aFormationGuide(c,g,w,h,ox,oy,stick);
     if(stick){
       const {x,y,dx,dy}=stick,k=min(1,35/(hypot(dx,dy)||1));
       disk(c,x,y,42,'#09132b56','#cfffffa1',2);
@@ -4945,7 +5026,7 @@ norm();
 function choose(i){
   if(g||!heros.includes(i))return;
   chosen=i;save.chosen=i;persist();refreshHero();tone([480,655,565][initial()]);
-  $('hero').animate?.([{translate:'0 0'},{translate:'0 -10%'},{translate:'0 0'}],{duration:save.lowFx?1:260});
+  if(!save.lowFx&&!window.MistwoodMotion?.quiet())$('hero').animate?.([{translate:'0 0'},{translate:'0 -3%'},{translate:'0 0'}],{duration:220});
 }
 window.refreshHero=()=>{
   if(g)return;
@@ -5094,7 +5175,7 @@ function help(){
     '<div class="actions"><button id="typeHelp">'+icon('bolt')+'換備用招</button><button id="items">'+icon('book')+'裝備物品</button></div>'+
     '<p class="muted">已救援 '+save.rescues+' 次 · '+(save.rescues>=3?'小夥伴已加入營地':'累計 3 次可選牠出發')+'</p>'+
     '<details><summary>操作、畫面與存檔</summary><p>方向鍵或 WASD 移動，空白鍵衝刺，Q 換招，Esc 暫停。單指拖到按鈕上也能出招，滑回繼續走。</p>'+
-    ['顯示傷害數字','減少閃光','受傷時震動'].map((label,i)=>'<label class="toggle">'+label+'<input type="checkbox" id="option'+i+'" '+(save[preferences[i]]?'checked':'')+'></label>').join('')+
+    ['顯示傷害數字','溫柔動畫（降低特效）','受傷時震動'].map((label,i)=>'<label class="toggle">'+label+'<input type="checkbox" id="option'+i+'" '+(save[preferences[i]]?'checked':'')+'></label>').join('')+
     '<div class="actions"><button id="progressMenu">本機進度與備份</button></div></details>'+
     '<small class="muted">霧森靈獸 · 原創版</small>');
   $on('typeHelp',Types.open);$on('items',()=>Journal.open(1));
@@ -5314,6 +5395,7 @@ function evolutions(){
   const t=g.p.tier, change=changesForm(t);
   if(change)paint($('old'),heroSprite(t-1,0));
   paint($('new'),heroSprite(t,0));
+  if(!save.lowFx&&!window.MistwoodMotion?.quiet())$('new').animate?.([{transform:'scale(1.09)',opacity:.82},{transform:'scale(1)',opacity:1}],{duration:340,easing:'ease-out'});
   const caption=!change?(t===1?'選擇招式':'招式強化！'):
     chosen===9?'最終型':(t===1?'第二階':'第三階');
   $('evoName').textContent=heroName(chosen,t)+' · '+caption;

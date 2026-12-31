@@ -620,7 +620,14 @@ summary{min-height:48px;cursor:pointer;color:#b6e8ff;font-weight:750;padding:6px
 <style>#stageSelect,.stagePick{min-height:48px;font-size:16px}#stageSelect{white-space:nowrap;padding:0 8px}.stagePick{width:100%}@media(max-width:480px){#startrow{width:100%;gap:8px}#startrow #start{width:auto;min-width:0;flex:1 1 auto;font-size:clamp(16px,5vw,22px);gap:4px;padding-inline:6px}#stageSelect{padding-inline:6px}}</style>
 <style>#p1Shop,[id^=p1Buy],#p1Cancel,#p1Back{min-height:48px;font-size:16px}#p1Back{margin-top:12px;width:100%}</style>
 <style>#hero{animation:p1breath 2.8s ease-in-out infinite;transform-origin:center 87%}@keyframes p1breath{50%{transform:scale(1.025,.975)}}.quiet #hero{animation:none}@media(prefers-reduced-motion:reduce){#hero{animation:none}}</style>
-</head>
+<style>
+#startrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(100%,500px);margin-inline:auto}
+#startrow>button{min-width:0;min-height:48px;padding-inline:8px;font-size:15px;white-space:nowrap}
+#startrow #start{grid-column:1/-1;width:100%;min-height:54px}
+#difficulty{border-color:#5985a7}
+#home{overflow-y:auto;overflow-x:hidden;touch-action:pan-y}
+@media(max-height:680px){#startrow{gap:5px}#startrow #start{min-height:48px}#choice{gap:4px}}
+</style></head>
 <body>
 <div id="wait" role="status">正在召集森林夥伴…</div><main id="app" hidden>
  <section id="home" aria-label="選擇夥伴">
@@ -647,7 +654,7 @@ summary{min-height:48px;cursor:pointer;color:#b6e8ff;font-weight:750;padding:6px
   <div id="choice">
    <div id="detail" aria-live="polite"><div id="nameline"><button id="element" aria-label="屬性研究所，設定備用屬性" title="設定備用屬性"></button><strong id="cname"></strong></div><div id="desc"></div></div>
    <div id="portraits" role="group" aria-label="選擇出戰靈獸"></div>
-   <div id="startrow"><button id="stageSelect" aria-label="選擇關卡">第 1 關</button><button id="mode" aria-label="切換難度">一般</button><button id="start" class="gold"><i data-i="swords"></i>開始冒險</button></div>
+   <div id="startrow"><button id="stageSelect" aria-label="選擇關卡">第 1 關</button><button id="mode" aria-label="選擇遊玩模式">闖關</button><button id="difficulty" aria-label="選擇難度">普通 ×1.5</button><button id="start" class="gold"><i data-i="swords"></i>開始冒險</button></div>
   </div>
  </section>
  <section id="arena" hidden aria-label="霧森戰場">
@@ -1739,6 +1746,86 @@ window.P1Stages=(()=>{
  }
  return Object.freeze({get,index,unlocked,next,label,defaultId,stageOrDefault,canSelect,view,all:()=>stages.slice()});
 })();
+
+// Card117 V02-V04, 2026-12-31. No C/D purchases, currency, or P2 clocks.
+window.MistwoodB=(()=>{
+ 'use strict';
+ const density=Object.freeze({easy:1,normal:1.5,hell:2.5});
+ const names=Object.freeze({easy:'簡單',normal:'普通',hell:'地獄'});
+ const modes=Object.freeze({story:'闖關',challenge:'挑戰'});
+ const defaultDifficulty='normal';
+ const baseCap=78;
+ const own=(o,k)=>Object.hasOwn(o,k);
+ const spec=(mode,difficulty,stageId)=>{
+   if(!own(modes,mode)||!own(density,difficulty)||!P1Stages.get(stageId))throw Error('invalid B run selection');
+   return Object.freeze({mode,difficulty,stageId,multiplier:density[difficulty],cap:Math.floor(baseCap*density[difficulty]),
+     goal:mode==='challenge'?'survive':null,limit:mode==='challenge'?P1Stages.get(stageId).bossAt:null});
+ };
+ const valid=(s,r)=>!!r&&P1Stages.unlocked(s,r.stageId)&&(r.mode==='story'||(r.mode==='challenge'&&(s.p1?.clears?.[r.stageId]||0)>0));
+ const available=(s,mode,id)=>valid(s,spec(mode,defaultDifficulty,id));
+ const count=(n,max=1e12)=>{if(!Number.isSafeInteger(n)||n<0||n>max)throw Error('invalid B record');return n};
+ const object=x=>x&&typeof x==='object'&&!Array.isArray(x);
+ const empty=()=>({version:1,records:{},receipts:[]});
+ function clean(x){
+   if(x===undefined)return empty();
+   if(!object(x)||x.version!==1||!object(x.records)||!Array.isArray(x.receipts)||x.receipts.length>128||new Set(x.receipts).size!==x.receipts.length||!x.receipts.every(v=>typeof v==='string'&&/^[a-z0-9_-]{1,80}$/i.test(v)))throw Error('invalid challenge records');
+   const out=empty();
+   for(const [k,v] of Object.entries(x.records)){
+     const [stage,diff,goal,...extra]=k.split(':');
+     if(extra.length||!P1Stages.get(stage)||!own(density,diff)||goal!=='survive'||!object(v))throw Error('invalid challenge record key');
+     const runs=count(v.runs),wins=count(v.wins),bestSec=count(v.bestSec,P1Stages.get(stage).bossAt),routes=count(v.routes);
+     if(wins>runs||routes>wins||(stage!=='stage-01'&&routes!==0)||(wins>0&&bestSec!==P1Stages.get(stage).bossAt))throw Error('invalid challenge result');
+     out.records[k]={runs,wins,bestSec,routes};
+   }
+   out.receipts=x.receipts.slice();return out;
+ }
+ const settlements=new WeakMap();
+ function settle(s,g,commit){
+   if(settlements.has(g))return settlements.get(g);
+   const r=g.runSpec;
+   if(r?.mode!=='challenge'||!valid(s,r)||!['win','dead'].includes(g.state))return null;
+   const id=g.runId;
+   if(typeof id!=='string'||!/^[a-z0-9_-]{1,80}$/i.test(id))return null;
+   const data=clean(s.challenge),key=r.stageId+':'+r.difficulty+':survive';
+   if(data.receipts.includes(id))return {duplicate:true,key,record:data.records[key],saved:true};
+   const prev=data.records[key]||{runs:0,wins:0,bestSec:0,routes:0};
+   const won=g.state==='win'&&g.time+1e-7>=r.limit;
+   const lit=won&&r.stageId==='stage-01'&&routeComplete(g);
+   const record={runs:prev.runs+1,wins:prev.wins+Number(won),bestSec:Math.max(prev.bestSec,Math.min(r.limit,Math.floor(g.time+1e-7))),routes:prev.routes+Number(lit)};
+   data.records[key]=record;data.receipts=[...data.receipts.slice(-127),id];
+   // As elsewhere, failed persistent save is visibly session-only. Never touch story settlement.
+   s.challenge=clean(data);
+   let saved=false;try{saved=commit()===true}catch{}
+   const result={key,record,won,lit,saved};settlements.set(g,result);return result;
+ }
+ // A small first-region optional two-lamp sample, on the existing 36px trail grid.
+ // No score, combat stats, currency, or P2 fog-lamp timer. Start tile and nearby
+ // unlit tile share a walkable straight line; grid adjacency, not distance farming.
+ const grid=36,cell=(x,y)=>[Math.floor(x/grid),Math.floor(y/grid)];
+ function makeRoute(g){
+   if(g.runSpec?.mode!=='challenge'||g.stageId!=='stage-01')return null;
+   const [x,y]=cell(g.p.x,g.p.y);
+   return {lamps:[{x:x*grid+grid/2,y:y*grid+grid/2},{x:(x+3)*grid+grid/2,y:y*grid+grid/2}],complete:false};
+ }
+ function routeComplete(g){return !!g.bRoute?.complete}
+ function routeTick(g){
+   const route=g.bRoute;if(!route||route.complete)return false;
+   const a=route.lamps[0],b=route.lamps[1],key=(x,y)=>x+','+y;
+   if(!g.lit.has(key(b.x,b.y)))return false;
+   // Lamps connect through actual lit cells (four-neighbor), not an arbitrary score.
+   const first=key(a.x,a.y),last=key(b.x,b.y);
+   if(!g.lit.has(first))return false;
+   const queue=[a],visited=new Set([first]);
+   for(let i=0;i<queue.length;i++){
+     const {x,y}=queue[i];if(key(x,y)===last){route.complete=true;return true}
+     for(const [dx,dy] of [[grid,0],[-grid,0],[0,grid],[0,-grid]]){
+       const next=key(x+dx,y+dy);if(!visited.has(next)&&g.lit.has(next)){visited.add(next);queue.push({x:x+dx,y:y+dy})}
+     }
+   }
+   return false;
+ }
+ return Object.freeze({density,names,modes,defaultDifficulty,spec,valid,available,clean,settle,makeRoute,routeTick,routeComplete});
+})();
 </script>
 <script>// Card 91 / Stage04; TEST offers only. No final item, effects, character, name or art.
 window.P1WorkshopConfig=Object.freeze({approved:false,offers:Object.freeze([
@@ -1837,6 +1924,7 @@ window.P1Rewards=(()=>{
     return out;
   }
   function settle(s,g,rng=Math.random){
+    if(g.runSpec?.mode==='challenge')return [];
     const out=[];if(!['win','dead'].includes(g.state))return out;
     syncAchievements(s,out);
     if(g.state!=='win')return out;
@@ -1986,6 +2074,10 @@ window.P1Rewards=(()=>{
   const progress=(stats,metric)=>Array.isArray(stats[metric])?stats[metric].length:(stats[metric]||0);
   const settlements=new WeakMap();
   function settle(g,chosen=window.chosen){
+    if(g.runSpec?.mode==='challenge'){
+      const s=storage(),remainder=carry(s.killsRemainder);
+      return {kill:0,evo:0,boss:0,bonus:0,gift:0,medals:[],total:0,previousRemainder:remainder,remainder,rescued:false,rescues:whole(s.rescues),unlockedRescue:false};
+    }
     if(settlements.has(g))return settlements.get(g);
     if(g.state!=='win'&&g.state!=='dead'){
       const remainder=carry(storage().killsRemainder);
@@ -2298,6 +2390,10 @@ window.P1Rewards=(()=>{
     check(Array.isArray(ids)&&ids.length<=128&&ids.every(v=>typeof v==='string'&&/^[a-z0-9_-]{1,80}$/i.test(v))&&new Set(ids).size===ids.length);
     s.receipts=ids.slice();
     s.p1=P1Rewards.clean(x.p1);
+    // Old hard is retained as historical data; never translated into a new difficulty.
+    // Only explicit test exports may contain B records.
+    if(boostCap!==5)check(x.challenge===undefined);
+    s.challenge=MistwoodB.clean(x.challenge);
     const lamp=get('campLamp',{owned:false,active:false});
     check(obj(lamp)&&Object.keys(lamp).length===2&&typeof lamp.owned==='boolean'&&typeof lamp.active==='boolean'&&(!lamp.active||lamp.owned));
     if(boostCap!==5)check(!lamp.owned&&!lamp.active);
@@ -3297,7 +3393,7 @@ window.Vertical=(()=>{
     return {id,name,desc,icon,level};
   }
 
-  window.newRun=(hero=0,boosts=[0,0,0],move=hero*3,item=-1,passives=[],stageId=P1Stages.defaultId,preferredAffinity="none")=>{
+  window.newRun=(hero=0,boosts=[0,0,0],move=hero*3,item=-1,passives=[],stageId=P1Stages.defaultId,preferredAffinity="none",runSpec=null)=>{
     const stageSpec=P1Stages.stageOrDefault(stageId), schedule=[...stageSpec.elites,stageSpec.bossAt];
     const [strength=0,vitality=0,magnet=0]=boosts;
     const maxhp=Vertical.upgrade.value(1,vitality)+(item===0?20:0);
@@ -3312,12 +3408,21 @@ window.Vertical=(()=>{
       rescue:null,rescued:false,helper:null,
       attackType:[1,5,4][family],onSpawn:null,
       multiplier:(a,e)=>window.Types?.mult(a,e.types,e.kind===4)??1};
+    // Legacy direct engine callers remain compatible for regression fixtures.
+    // The live controller always supplies a locked B spec.
+    if(runSpec){
+      const canonical=MistwoodB.spec(runSpec.mode,runSpec.difficulty,runSpec.stageId);
+      if(canonical.stageId!==stageId)throw Error('run stage mismatch');
+      Object.defineProperty(g,'runSpec',{value:canonical,enumerable:true});
+      Object.defineProperty(g,'hard',{value:false,writable:false,enumerable:true});
+      g.spawnStats={attempts:0,spawned:0,capSkipped:0,safeSkipped:0,peak:8};
+    }
     const upgrades=cardData.map(()=>0);
     const affinity=item===Vertical.trials.charmId?Vertical.trials.affinity(preferredAffinity):'none';
     let affinityEvents=0;
     Object.defineProperty(g,'trialAffinity',{get:()=>Object.freeze({kind:affinity,events:affinityEvents,remaining:affinity==='none'?0:Math.max(0,2-affinityEvents)})});
     
-    g.lit=new Map();g.wood=Vertical.wood();g.volley=0;g.formSlot=0;g.formName=null;g.formAnchor=null;g.p1Fx={};g.p1Flowers=[];g.p1FlowerAt=-1;g.carryGroups=[];
+    g.lit=new Map();g.wood=Vertical.wood();g.volley=0;g.formSlot=0;g.formName=null;g.formAnchor=null;g.p1Fx={};g.p1Flowers=[];g.p1FlowerAt=-1;g.carryGroups=[];if(g.runSpec)g.bRoute=MistwoodB.makeRoute(g);
     const superMode=window.SuperEvolution.create(window.P1Config.superEvolution,(event)=>g.onEvent(event));
     Object.defineProperty(g,'superEvolution',{get:()=>superMode.snapshot(g.time)});
     // Never mutate the saved loadout. Each activated passive can fire once per run.
@@ -3503,22 +3608,43 @@ window.Vertical=(()=>{
           g.onEvent('elite',elite);
         }
       }
-      spawnIn-=dt;
+      if(g.runSpec?.multiplier>1)updateFormation(Vertical.first(g)&&!g.boss?Vertical.formation(g.time):null);
+      if(g.spawnStats)g.spawnStats.peak=Math.max(g.spawnStats.peak,g.foes.length);
+      spawnIn-=dt*(g.runSpec?.multiplier??1);
       if(spawnIn>0)return;
       spawnIn=(.8+chance()*.38)/((g.boss?1.8:1.65+.056*Math.min(g.time,P1RewardConfig.spawnRampCapSec))*(g.hard?1.14:1));
-      if(g.foes.length>=78)return;
+      const high=g.runSpec&&g.runSpec.multiplier>1;
+      const form=Vertical.first(g)&&!g.boss?Vertical.formation(g.time):null;
+      if(g.spawnStats)g.spawnStats.attempts++;
+      // High-density formation warning/cleanup still works when the spawn cap is full.
+      if(g.foes.length>=(g.runSpec?.cap??78)){if(g.spawnStats)g.spawnStats.capSkipped++;return;}
+      const before=g.foes.length;
       let a=chance()*TAU;
       if(p.moving&&chance()<.46)a=Math.atan2(my,mx)+chance()*2.3-1.15;
       const roll=chance();
       let kind=g.time>34&&roll<.16?3:g.time>22&&roll>.85?2:g.time>10&&roll>.55?1:0;
-      const form=Vertical.first(g)&&!g.boss?Vertical.formation(g.time):null;
-      if(form&&g.formName!==form.name){g.formName=form.name;g.formSlot=0;g.formAnchor={x:p.x,y:p.y,gap:Math.atan2(my,mx),crystals:0,woken:0,spawned:0};if(form.index===1)g.carryGroups.push(g.formAnchor);g.onEvent('formation',form.name)}
+      if(!high&&form)updateFormation(form);
+      // Keep the original 90° exit wedge free of newly spawned overflow mobs.
+      function ordinary(){
+        const radius=234+chance()*88,anchor=g.formAnchor;
+        if(high&&form?.index===0&&anchor){
+          const x=p.x+Math.cos(a)*radius-anchor.x,y=p.y+Math.sin(a)*radius-anchor.y;
+          const delta=Math.atan2(Math.sin(Math.atan2(y,x)-anchor.gap),Math.cos(Math.atan2(y,x)-anchor.gap));
+          if(Math.abs(delta)<Math.PI/4){g.spawnStats.safeSkipped++;return;}
+        }
+        spawn(kind,a,radius);
+      }
       if(form&&!form.warning){
         const plan=Vertical.groupPlan(g,form.index,g.formSlot++);
         if(plan){const e=spawn(kind,a,260);e.x=plan.x;e.y=plan.y;e.p1formation=form.index;e.p1Group=plan;
           plan.anchor.spawned++;
-        }else spawn(kind,a,234+chance()*88);
-      }else{spawn(kind,a,234+chance()*88);}
+        }else ordinary();
+      }else ordinary();
+      if(!high&&!form)updateFormation(null);
+      if(g.spawnStats){g.spawnStats.spawned+=g.foes.length-before;g.spawnStats.peak=Math.max(g.spawnStats.peak,g.foes.length);}
+    }
+    function updateFormation(form){
+      if(form&&g.formName!==form.name){g.formName=form.name;g.formSlot=0;g.formAnchor={x:p.x,y:p.y,gap:Math.atan2(my,mx),crystals:0,woken:0,spawned:0};if(form.index===1)g.carryGroups.push(g.formAnchor);g.onEvent('formation',form.name)}
       if(!form){
         // If a group never filled (enemy cap), wake its existing members normally;
         // release only already-earned crystals exactly once.
@@ -3873,6 +3999,10 @@ window.Vertical=(()=>{
             g.onEvent(ev);
           }
         }
+      }
+      if(g.bRoute&&MistwoodB.routeTick(g))g.onEvent('brightRoute');
+      if(g.runSpec?.mode==='challenge'&&g.time+1e-7>=g.runSpec.limit){
+        g.time=g.runSpec.limit;g.state='win';superMode.cancel();g.onEvent('win');return;
       }
       wave(dt);
       if(!(Vertical.first(g)&&g.wood.phase==='stop')){forestStrike(dt);rescue(dt);moveFoes(dt);}
@@ -4360,6 +4490,19 @@ window.Vertical=(()=>{
       c.fillStyle='#ffe4a422';c.fillRect(tile.x-17,tile.y-17,34,34);
       c.fillStyle='#ffe4a466';c.fillRect(tile.x-2,tile.y-2,4,4);
     }
+    if(g.bRoute){
+      const lamps=g.bRoute.lamps;
+      // Visible ground waypoints, not attack circles. Preserve high contrast under low FX.
+      lamps.forEach((lamp,i)=>{
+        if(!near(lamp,55))return;
+        const on=g.lit.has(lamp.x+','+lamp.y);
+        c.save();c.strokeStyle=on?'#ffdf91':'#d5efff';c.fillStyle=on?'#ffd385':'#566e84';c.lineWidth=3;
+        c.fillRect(lamp.x-9,lamp.y-15,18,23);c.strokeRect(lamp.x-9,lamp.y-15,18,23);
+        c.fillStyle='#122634';c.fillRect(lamp.x-4,lamp.y+8,8,9);
+        c.restore();aPill(c,lamp.x,lamp.y-31,on?'已亮':'走到這裡','#ffe4a4',14);
+      });
+      if(g.bRoute.complete){aPill(c,p.x,p.y+45,'亮路完成','#ffe4a4',14)}
+    }
     const density=min(1,10/max(1,g.fields.length));
     for(const f of g.fields)if(near(f,f.r))field(c,f,t,min(1,f.t*3)*density);
     if(g.rescue){
@@ -4506,6 +4649,13 @@ window.Vertical=(()=>{
     const BOSS_AT=g.bossAt??P1Stages.stageOrDefault().bossAt;
     const t = g.time + EPS;
     const elapsed = Math.floor(t);
+    if(g.runSpec?.mode==='challenge'){
+      const remain=Math.max(0,g.runSpec.limit-elapsed);
+      clock.textContent=format(elapsed);goal.dataset.phase='wait';
+      goal.textContent='存活還有 '+format(remain);
+      if(!tip.hidden&&t>=until)tip.hidden=true;
+      return;
+    }
     if (!tip.hidden && (t >= until || g.boss)) tip.hidden = true;
     const phase = g.boss || elapsed >= BOSS_AT
       ? (g.boss && g.boss.hp < g.boss.maxhp * .45 ? 'rage' : 'fight')
@@ -4528,7 +4678,7 @@ window.Vertical=(()=>{
     tip.textContent = '';
     lastSecond = -1;
     lastPhase = '';
-    update({ time: 0, bossAt:g?.bossAt });
+    update({ time: 0, bossAt:g?.bossAt, runSpec:g?.runSpec });
   }
 
   function elite(g, data) {
@@ -4601,26 +4751,52 @@ window.refreshHero=()=>{
   el.innerHTML=withType(t,'')+'系';el.style.color=colors[t];el.style.borderColor=colors[t];
   $('cname').textContent=heroName();
   $('desc').textContent=(Journal.item()===12?'引路鈴 · 拾取更遠，主動出招慢10%　｜　':Journal.item()===13?'換招護符 · 出發前選傾向　｜　':'')+Journal.moves[Journal.move()].name+'　·　'+['一擊炸開一群','穿過敵人，讓牠變慢','飛葉追著敵人跑'][initial()];
-  $('mode').textContent=save.hard?'挑戰':'一般';$('mode').setAttribute('aria-pressed',String(!!save.hard));
+  refreshRunSelection();
   paint($('hero'),getHero(chosen));
 };
-let selectedStage=P1Stages.defaultId;
+let selectedStage=P1Stages.defaultId,selectedMode='story',selectedDifficulty=MistwoodB.defaultDifficulty;
+function refreshRunSelection(){
+  $('mode').textContent=MistwoodB.modes[selectedMode];$('mode').setAttribute('aria-pressed',String(selectedMode==='challenge'));
+  $('difficulty').textContent=MistwoodB.names[selectedDifficulty]+' ×'+MistwoodB.density[selectedDifficulty];
+  $('stageSelect').textContent=P1Stages.label(selectedStage);
+  if(loaded)$('start').disabled=!MistwoodB.available(save,selectedMode,selectedStage);
+}
 function stageMenu(){
-  selectedStage=P1Stages.canSelect(save,selectedStage);
-  dialog('選擇關卡',P1Stages.view(save,selectedStage));
-  P1Stages.all().forEach((v,i)=>$on('stagePick'+i,()=>{if(!P1Stages.unlocked(save,v.id))return;selectedStage=v.id;$('stageSelect').textContent=P1Stages.label(selectedStage);closePanel()}));
+  if(selectedMode==='story'){
+    selectedStage=P1Stages.canSelect(save,selectedStage);
+    dialog('選擇闖關地區',P1Stages.view(save,selectedStage));
+  }else{
+    dialog('選擇挑戰地區','<p>先完成該地區的闖關，才能挑戰。目標：限時存活。各區沿用既有首領登場時間；時間到仍存活即成功，不打首領。獨立紀錄，月露與其他挑戰獎勵等 D 批接入。</p><div class="jItems">'+P1Stages.all().map((v,i)=>{
+      const open=MistwoodB.available(save,'challenge',v.id),record=save.challenge?.records?.[v.id+':'+selectedDifficulty+':survive'];
+      return '<div class="jItem"><b>'+P1Stages.label(v.id)+'</b><p>存活 '+fmt(v.bossAt)+'　·　'+(record?'成功 '+record.wins+' / '+record.runs+' 局，最長 '+fmt(record.bestSec):'沒有挑戰紀錄')+'</p><button class="stagePick" id="stagePick'+i+'" '+(!open?'disabled':'')+'>'+(!open?'先完成闖關':selectedStage===v.id?'目前選擇':'選擇')+'</button></div>';
+    }).join('')+'</div>');
+  }
+  P1Stages.all().forEach((v,i)=>$on('stagePick'+i,()=>{if(!MistwoodB.available(save,selectedMode,v.id))return;selectedStage=v.id;refreshRunSelection();closePanel()}));
 }
 $on('stageSelect',stageMenu);
 let loaded=false;
 $('start').disabled=true;
 Pics.ready.then(()=>{
-  loaded=true;$('stageSelect').textContent=P1Stages.label(selectedStage);refreshHero();$('start').disabled=false;$('app').hidden=false;$('wait').remove();Progress.showFirstRun?.();
+  loaded=true;refreshHero();refreshRunSelection();$('app').hidden=false;$('wait').remove();Progress.showFirstRun?.();
 }).catch(()=>{
  $('wait').textContent='夥伴載入失敗，請重新整理網頁。';
 });
 function cycle(d){choose(heros[(heros.indexOf(chosen)+heros.length+d)%heros.length])}
 $on('prev',()=>cycle(-1));$on('next',()=>cycle(1));$on('hero',()=>choose(chosen));
-$on('mode',()=>{save.hard=!save.hard;persist();refreshHero();if(!storageNotice())toast(save.hard?'挑戰模式 · 敵人更快，預警更短':'一般模式 · 看清紅圈再衝刺')});
+$on('mode',()=>{
+  if(g)return;
+  dialog('選擇遊玩模式','<div class="grid"><button class="card" id="mode-story"><b>闖關</b><span>依序解鎖故事、救援朋友並擊倒首領。</span></button><button class="card" id="mode-challenge"><b>挑戰</b><span>已通關地區的限時存活短局，獨立成績。</span></button></div>');
+  for(const mode of Object.keys(MistwoodB.modes))$on('mode-'+mode,()=>{
+    if(g)return;selectedMode=mode;
+    if(!MistwoodB.available(save,mode,selectedStage))selectedStage=P1Stages.all().find(v=>MistwoodB.available(save,mode,v.id))?.id??P1Stages.defaultId;
+    refreshRunSelection();closePanel();if(mode==='challenge'&&!MistwoodB.available(save,mode,selectedStage))stageMenu();
+  });
+});
+$on('difficulty',()=>{
+  if(g)return;
+  dialog('選擇本局難度','<p>只調整怪物密度，敵人的速度、生命與傷害不變；獎勵規則相同。每局可重選。</p><div class="grid">'+Object.keys(MistwoodB.density).map(k=>'<button class="card" id="difficulty-'+k+'"><b>'+MistwoodB.names[k]+' ×'+MistwoodB.density[k]+'</b><span>'+({easy:'一般密度',normal:'高密度',hell:'超高密度'}[k])+'</span></button>').join('')+'</div>');
+  for(const k of Object.keys(MistwoodB.density))$on('difficulty-'+k,()=>{if(g)return;selectedDifficulty=k;refreshRunSelection();closePanel()});
+});
 $on('journal',()=>Journal.open());$on('skin',()=>Pics.open());
 $on('element',()=>Types.open());
 function help(){
@@ -4724,6 +4900,7 @@ function setupFoes(){
 function event(kind,data){
   Vertical.sound(kind,g.time);
   switch(kind){
+    case 'brightRoute':message('兩盞燈連起來了！亮路完成',2.8);break;
     case 'formation':message(data==='圍圈圈'?'快離開！':data+' 快來了！',1.5);break;
     case 'carryOpen':message('亮晶晶箱子掉下來了！',1.5);break;
     case 'gameFeint':message('熊耳動了一下……還沒喊！',.6);break;
@@ -4738,7 +4915,7 @@ function event(kind,data){
     case 'hurt':if(save.vibrate&&navigator.vibrate)navigator.vibrate(26);break;
     case 'warning':if(data!==g.bossAt)message('菁英快出現了！',2);break;
     case 'elite':{
-      save.lastElite=data.code;persist();
+      if(g.runSpec?.mode!=='challenge'){save.lastElite=data.code;persist();}
       BattleClock.elite(g,data);break;
     }
     case 'eliteDown':message('打倒菁英，收回所有晶石！',1.8);tone(820);break;
@@ -4759,6 +4936,7 @@ function event(kind,data){
 }
 function start(){
   if(!loaded||Progress.needsChoice?.()||(g&&g.state==='play'))return;
+  if(!MistwoodB.available(save,selectedMode,selectedStage)){stageMenu();return;}
   const item=Journal.item();
   if(item!==Vertical.trials.charmId){launch('none');return}
   const t=Vertical.trials, current=g;
@@ -4770,15 +4948,17 @@ function start(){
   $on('affinityBack',camp);
 }
 function launch(affinity){
-  if(!loaded||Progress.needsChoice?.()||(g&&g.state==='play'))return;Vertical.reset();cancelFrame();resetInput();closePanel();tone(510,.14);
+  if(!loaded||Progress.needsChoice?.()||(g&&g.state==='play'))return;
+  if(!MistwoodB.available(save,selectedMode,selectedStage)){stageMenu();return;}
+  const runSpec=MistwoodB.spec(selectedMode,selectedDifficulty,selectedStage);
+  Vertical.reset();cancelFrame();resetInput();closePanel();tone(510,.14);
   home.hidden=true;arena.hidden=false;paused=false;
-  selectedStage=P1Stages.canSelect(save,selectedStage);
-  g=newRun(initial(),save.boosts.slice(),Journal.move(),Journal.item(),Journal.passives(),selectedStage,affinity);
+  g=newRun(initial(),save.boosts.slice(),Journal.move(),Journal.item(),Journal.passives(),selectedStage,affinity,runSpec);
   g.runId=Progress.newId();BattleClock.reset(g);
-  g.hard=!!save.hard;g.attackType=Types.main[initial()];g.p.types=defense();g.onEvent=event;
+  g.attackType=Types.main[initial()];g.p.types=defense();g.onEvent=event;
   setupFoes();lastAttack=-1;lastHud=-1;stageAt=0;turnStart=0;pickTime=0;teaching=save.journal.stats.runs?3:0;
   $('bossbar').hidden=true;$('stats').replaceChildren();$('toast').hidden=true;
-  paint($('face'),heroSprite(0,0));message(Vertical.first(g)?'好暗喔。我們走過的地方，會亮起來！':teaching===0?'拖著走':('前進吧，'+heroName()+'！'),2.8);
+  paint($('face'),heroSprite(0,0));message(g.runSpec.mode==='challenge'?(g.bRoute?'活到時間結束；可走亮兩盞燈！':'活到時間結束！'):Vertical.first(g)?'好暗喔。我們走過的地方，會亮起來！':teaching===0?'拖著走':('前進吧，'+heroName()+'！'),2.8);
   resize();hud();paintNow();frame=requestAnimationFrame(loop);
 }
 $on('start',start);
@@ -4885,6 +5065,11 @@ function pause(){
 }
 function finish(){
   cancelFrame();resetInput();
+  if(g.runSpec?.mode==='challenge'){
+    const r=MistwoodB.settle(save,g,persist),win=g.state==='win';
+    dialog(win?'挑戰成功':'挑戰未達標','<div class="center"><b>'+P1Stages.label(g.stageId)+' · '+MistwoodB.names[g.runSpec.difficulty]+' · 限時存活</b><p>'+fmt(g.time)+' / '+fmt(g.runSpec.limit)+'　·　擊倒 '+g.kills+'</p>'+(g.bRoute?'<p>亮路樣本：'+(MistwoodB.routeComplete(g)?'兩盞燈已連通':'尚未連通')+'（選做，不影響通關）</p>':'')+(r?.record?'<p>個人紀錄：成功 '+r.record.wins+' / '+r.record.runs+' 局；最長 '+fmt(r.record.bestSec)+'</p>':'')+'<p>挑戰紀錄獨立保存，不改闖關首通、保底、星砂或救援；挑戰獎勵等 D 批接入。</p></div>'+(g.bRoute?Vertical.trail(g):'')+(storageNotice()?'<p class="saveAlert" role="alert">進度還沒存好，請匯出備份。</p>':'')+'<div class="actions"><button id="homebtn">回營地</button><button id="retry" class="gold">再玩一次</button></div>','result',false);
+    $on('homebtn',camp);$on('retry',start);tone(win?860:330,.21);return;
+  }
   const r=Journal.settle(g,chosen),win=g.state==='win',t=g.p.tier;
   const nextId=win?P1Stages.next(g.stageId):null, canNext=nextId&&P1Stages.unlocked(save,nextId);
   const highlight=Vertical.first(g)?(win?'好久沒有人陪我玩了。燈還給你。':'天亮了！呼嚕熊說，明天再來玩。'):r.unlockedRescue?'新夥伴加入營地！':r.rescued?'救到了小夥伴！':win?'守住了森林！':t===2?(chosen===9?heroName(chosen,t)+'的招式變強了！':'完成第三階進化！'):g.elites?'擊退菁英！':'這次擊倒了 '+g.kills+' 隻！';
@@ -4893,7 +5078,7 @@ function finish(){
   dialog(win?'冒險成功':'回營地休息一下','<div class="center"><canvas id="resultpic" width="180" height="180"></canvas><div id="highlight"></div><div class="muted">'+fmt(g.time)+'　·　Lv.'+g.p.lv+'　·　擊倒 '+g.kills+'</div><div class="income">'+icon('gem')+' +'+r.total+' 星砂</div>'+(r.medals.length?'<div>'+icon('trophy')+' '+r.medals[0].name+(r.medals.length>1?' 等 '+r.medals.length+' 個新成就':'')+'</div>':'')+'<p>'+next+'</p>'+P1Rewards.summary(r.acquisition)+'</div>'+
     (Vertical.first(g)?Vertical.trail(g):'')+
     (storageNotice()?'<p class="saveAlert" role="alert">進度還沒存好。回營地點存檔按鈕，重試或匯出。</p>':'')+
-    '<p>'+P1Stages.label(g.stageId)+(win?' · 已通關':' · 尚未通關')+'</p><div class="actions"><button id="homebtn">換夥伴</button><button class="gold" id="retry">再玩一次</button></div>'+(canNext?'<div class="actions"><button class="gold" id="nextStage">前往下一關</button></div>':'')+
+    '<p>闖關 · '+P1Stages.label(g.stageId)+' · '+MistwoodB.names[g.runSpec.difficulty]+(win?' · 已通關':' · 尚未通關')+'</p><div class="actions"><button id="homebtn">換夥伴</button><button class="gold" id="retry">再玩一次</button></div>'+(canNext?'<div class="actions"><button class="gold" id="nextStage">前往下一關</button></div>':'')+
     '<details><summary>星砂明細與冒險紀錄</summary>'+sums.map(([label,n])=>'<div class="earn"><span>'+label+'</span><b>+'+n+'</b></div>').join('')+
     '<p>保留擊倒進度 '+r.remainder+' / 5　·　餘額 '+save.bank+' 顆</p><p>這局救援 '+Number(r.rescued)+' 次　·　累計 '+r.rescues+' 次</p><p>選卡 '+stageAt+' 次　·　停留 '+pickTime.toFixed(1)+' 秒<br>選卡暫停的時間不計入戰鬥。</p></details>','result',false);
   $('highlight').textContent=highlight;paint($('resultpic'),heroSprite(t,0));tone(win?860:330,.21);$on('homebtn',camp);$on('retry',start);if(canNext)$on('nextStage',()=>{if(!P1Stages.unlocked(save,nextId))return;selectedStage=nextId;$('stageSelect').textContent=P1Stages.label(selectedStage);start()})
@@ -4987,5 +5172,5 @@ window.addEventListener('pagehide',safePause);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)safePause()});
 })();
 </script>
-<div id="p1candidate" style="position:fixed;left:4px;bottom:2px;z-index:3;pointer-events:none;font:10px system-ui;color:#fff8be;text-shadow:1px 1px #123">P1-A 卡125 試作裝備 · 測試獨立存檔 · 非正式</div></body>
+<div id="p1candidate" style="position:fixed;left:4px;bottom:2px;z-index:3;pointer-events:none;font:10px system-ui;color:#fff8be;text-shadow:1px 1px #123">P1-B 雙模式・三難度 · 測試獨立存檔 · 非正式</div></body>
 </html>

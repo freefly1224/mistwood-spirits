@@ -2123,8 +2123,9 @@ window.MistwoodB=(()=>{
    s.challenge=clean(data);
    // C metadata only; still no main story rewards, clears, pity or rescue credit.
    if(g.cAlbum)MistwoodC.recordRun(s,g,{rescueSeen:g.cRescueSeen});
+   const dResult=window.MistwoodD?.settleChallenge(s,g,won,lit);
    let saved=false;try{saved=commit()===true}catch{}
-   const result={key,record,won,lit,saved};if(titlesBefore)result.newTitles=s.collection.titles.unlocked.filter(id=>!titlesBefore.includes(id));settlements.set(g,result);return result;
+   const result={key,record,won,lit,saved};if(dResult)result.d=dResult;if(titlesBefore)result.newTitles=s.collection.titles.unlocked.filter(id=>!titlesBefore.includes(id));settlements.set(g,result);return result;
  }
  // A small first-region optional two-lamp sample, on the existing 36px trail grid.
  // No score, combat stats, currency, or P2 fog-lamp timer. Start tile and nearby
@@ -2608,10 +2609,10 @@ window.MistwoodC=(()=>{
       if(gear===-1)count('bare');
       best('hp',Math.floor(100*g.p.hp/g.p.maxhp));
     }
-    const medals=[];
+    const medals=[],dBadgeKeys=[];
     for(const a of badges){
       if(!earned[a.key]&&progress(stats,a.metric)>=a.target){
-        earned[a.key]=true;medals.push({name:a.name,reward:a.reward});
+        earned[a.key]=true;medals.push({name:a.name,reward:a.reward});dBadgeKeys.push(a.key);
       }
     }
     // C: never multiply a first gift or one-time achievement reward.
@@ -2630,6 +2631,7 @@ window.MistwoodC=(()=>{
     MistwoodC.recordRun(s,g,{storyWin:won,rescueSeen:g.cRescueSeen||rescued});
     if(s.collection)MistwoodC.sync(s);
     if(cBefore)receipt.newTitles=s.collection.titles.unlocked.filter(id=>!cBefore.includes(id));
+    const dResult=window.MistwoodD?.settleStory(s,g,dBadgeKeys);if(dResult)receipt.d=dResult;
     window.persist();
     return receipt;
   }
@@ -2804,6 +2806,243 @@ window.MistwoodC=(()=>{
   }
   window.Journal={moves,items,badges,move,item,ensure,settle,open,pathEffects,itemIcon,powers,passives,earnedPowers};
 })();
+
+// Card117 D / V05-V08. Virtual currency only, no money, network, timers or auto-play.
+// Missing catalog/reward values stay closed. Synthetic fixture injection exists
+// only in separate QA scripts, never in this HTML.
+window.MistwoodD=(()=>{
+ 'use strict';
+ const MAX=1e12, COST=3, RATE=100, DUP=150, PITY=10, MINSTAR=50, MAXSTAR=100;
+ const id=v=>typeof v==='string'&&/^[a-z0-9_-]{1,80}$/i.test(v)&&!['__proto__','constructor','prototype'].includes(v);
+ const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+ const integer=(v,min=0,max=MAX)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
+ const requireOK=v=>{if(!v)throw Error('invalid D economy data')};
+ const exact=(v,keys)=>obj(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
+ const copy=v=>JSON.parse(JSON.stringify(v));
+ const frozen=v=>{if(obj(v)||Array.isArray(v)){Object.values(v).forEach(frozen);Object.freeze(v)}return v};
+ const stages=['stage-01','stage-02','stage-03'];
+ const rates=Object.freeze({rare:10,item:30,stars:35,empty:25});
+ const validEffect=e=>obj(e)&&(
+  (['damage','attack-speed'].includes(e.kind)&&exact(e,['kind','multiplier'])&&Number.isFinite(e.multiplier)&&e.multiplier>=1&&e.multiplier<=1.20)||
+  (e.kind==='shield'&&exact(e,['kind','uses'])&&e.uses===1)||
+  (e.kind==='heal'&&exact(e,['kind','fraction','trigger','atFraction'])&&Number.isFinite(e.fraction)&&e.fraction>0&&e.fraction<=.30&&e.trigger==='after-hit'&&Number.isFinite(e.atFraction)&&e.atFraction>0&&e.atFraction<1));
+ const validRoute=r=>obj(r)&&(
+  (r.type==='achievement'&&exact(r,['type','key'])&&id(r.key))||
+  (r.type==='challenge'&&exact(r,['type','stage','requireRoute'])&&stages.includes(r.stage)&&typeof r.requireRoute==='boolean'&&(!r.requireRoute||r.stage==='stage-01')));
+ function create(raw,adapters={}){
+  // All approved content must be explicitly keyed; values not specified by
+  // Tang remain absent rather than using default item prices or award amounts.
+  const cfg=frozen(copy(raw)),allowed=r=>r.approved===true&&id(r.id)&&typeof r.label==='string'&&r.label.length>0&&r.label.length<=80;
+  const list=(arr,validate)=>{requireOK(Array.isArray(arr)&&arr.length<=200&&new Set(arr.map(v=>v.id)).size===arr.length&&arr.every(validate));return arr};
+  const items=list(cfg.items,r=>allowed(r)&&integer(r.price,1)&&integer(r.purchaseQuantity,1)&&integer(r.drawQuantity,1)&&integer(r.drawWeight,1,1000000)&&validEffect(r.effect));
+  const rare=list(cfg.rare,r=>allowed(r)&&id(r.friendId)&&integer(r.slot,0,9)&&integer(r.drawWeight,1,1000000)&&validRoute(r.route));
+  const cosmetics=list(cfg.cosmetics,r=>allowed(r)&&['regular','rare'].includes(r.category)&&integer(r.price,1)&&r.currency===(r.category==='regular'?'stars':'moon'));
+  const challengeAwards=list(cfg.challengeAwards,r=>allowed(r)&&stages.includes(r.stage)&&integer(r.amount,1)&&typeof r.once==='boolean'&&typeof r.requireRoute==='boolean'&&(!r.requireRoute||r.stage==='stage-01'));
+  const achievementAwards=list(cfg.achievementAwards,r=>allowed(r)&&id(r.badge)&&integer(r.amount,1));
+  requireOK(cfg.starPolicy===null||cfg.starPolicy==='uniform-integer');
+  requireOK(new Set([...challengeAwards,...achievementAwards].map(v=>v.id)).size===challengeAwards.length+achievementAwards.length);
+  const at=(a,k)=>a.find(x=>x.id===k),getItem=k=>at(items,k),getRare=k=>at(rare,k),getCosmetic=k=>at(cosmetics,k);
+  const compatible=(o,friendId,s)=>!!o&&adapters.cosmeticReady?.(o,friendId,s)===true;
+  const playable=r=>!!r&&adapters.rareReady?.(r)===true;
+  // Do NOT charge if even one advertised tier cannot be supplied. A rare
+  // must have a verified playable identity and a challenge/achievement path.
+  const drawReady=()=>rare.length>0&&rare.every(playable)&&items.length>0&&cfg.starPolicy==='uniform-integer';
+  const empty=()=>({version:1,moon:0,misses:0,inventory:{},rareOwned:[],claims:[],reservation:null});
+  const claimIds=[...challengeAwards.filter(x=>x.once),...achievementAwards].map(x=>x.id);
+  function clean(input){
+   if(input===undefined)return empty();
+   requireOK(exact(input,['version','moon','misses','inventory','rareOwned','claims','reservation'])&&input.version===1&&integer(input.moon)&&integer(input.misses,0,PITY-1));
+   const out=empty();out.moon=input.moon;out.misses=input.misses;
+   requireOK(obj(input.inventory)&&Object.keys(input.inventory).length<=items.length);
+   for(const [k,n] of Object.entries(input.inventory)){requireOK(!!getItem(k)&&integer(n,1));out.inventory[k]=n}
+   const unique=(a,ids)=>{requireOK(Array.isArray(a)&&a.length<=ids.length&&new Set(a).size===a.length&&a.every(v=>ids.includes(v)));return a.slice()};
+   out.rareOwned=unique(input.rareOwned,rare.map(x=>x.id));out.claims=unique(input.claims,claimIds);
+   if(input.reservation!==null){
+    const q=input.reservation;requireOK(exact(q,['item','runId'])&&!!getItem(q.item)&&id(q.runId)&&(out.inventory[q.item]||0)<MAX);
+    out.reservation={item:q.item,runId:q.runId};
+   }
+   return out;
+  }
+  const wallet=s=>{const d=clean(s?.economy);return Object.freeze({moon:d.moon,misses:d.misses,stars:s.bank,inventory:frozen(copy(d.inventory)),rareOwned:Object.freeze(d.rareOwned.slice()),reservation:d.reservation?Object.freeze({...d.reservation}):null})};
+  const ownsRare=(s,k)=>clean(s.economy).rareOwned.includes(k);
+  function add(o,k,n){const next=(o[k]||0)+n;requireOK(integer(next,1));o[k]=next}
+  function sub(o,k,n){requireOK(integer(n,1)&&(o[k]||0)>=n);o[k]-=n;if(o[k]===0)delete o[k]}
+  const balance=(s,n)=>{requireOK(integer(s)&&integer(n,0)&&s>=n);return s-n};
+  const safeSum=(a,b)=>{const v=a+b;requireOK(integer(a)&&integer(b)&&integer(v));return v};
+  function validWriter(writer){try{return typeof writer==='function'&&writer()===true}catch{return false}}
+  // Commit currency, inventory, pity, reservation and cosmetic ownership as one
+  // existing Progress envelope. No intermediate spending or reveal on failure.
+  function transaction(s,writer,commit,change){
+   if(!validWriter(writer))return {ok:false,code:'write-lock'};
+   let oldD=s.economy,oldBank=s.bank,oldCollection=s.collection,staged;
+   try{
+    requireOK(integer(s.bank));
+    staged={economy:clean(s.economy),bank:s.bank,collection:s.collection===undefined?undefined:copy(s.collection)};
+    const result=change(staged);
+    staged.economy=clean(staged.economy);requireOK(integer(staged.bank));
+    s.economy=staged.economy;s.bank=staged.bank;
+    if(staged.collection!==undefined&&JSON.stringify(staged.collection)!==JSON.stringify(oldCollection))s.collection=staged.collection;
+    try{if(commit()!==true)throw Error('persist')}catch{throw Error('persist')}
+    return {ok:true,...(result||{})};
+   }catch(e){
+    if(oldD===undefined)delete s.economy;else s.economy=oldD;
+    s.bank=oldBank;if(oldCollection===undefined)delete s.collection;else s.collection=oldCollection;
+    return {ok:false,code:e?.message==='persist'?'save-failed':'invalid-or-insufficient'};
+   }
+  }
+  const issued=new WeakMap(),previewed=new WeakMap(),leases=new WeakMap(),activeLeases=new WeakMap(),settledRuns=new WeakSet();
+  function snapshot(s){return JSON.stringify([s.bank,clean(s.economy),s.collection?.wardrobe?.owned||[]])}
+  function quote(s,revision,fields){
+   if(!integer(revision))return null;
+   const q=Object.freeze({...fields});issued.set(q,{s,revision,snap:snapshot(s)});return q;
+  }
+  function quoteExchange(s,count,revision){
+   try{
+    const d=clean(s.economy);
+    if(!integer(count,1)||count>Math.floor(s.bank/RATE)||count>MAX-d.moon||d.reservation)return null;
+    return quote(s,revision,{kind:'exchange',count,cost:count*RATE});
+   }catch{return null}
+  }
+  function quoteDraw(s,bush,revision){
+   try{
+    const d=clean(s.economy);if(!drawReady()||d.moon<COST||d.reservation||!integer(bush,0,2))return null;
+    return quote(s,revision,{kind:'draw',bush,cost:COST,guaranteed:d.misses===PITY-1});
+   }catch{return null}
+  }
+  function quoteItem(s,itemId,revision){
+   try{const q=getItem(itemId),d=clean(s.economy);if(!q||d.reservation||s.bank<q.price||(d.inventory[q.id]||0)>MAX-q.purchaseQuantity)return null;return quote(s,revision,{kind:'item',item:q.id,cost:q.price,qty:q.purchaseQuantity})}catch{return null}
+  }
+  function previewCosmetic(s,itemId,friendId,revision){
+   try{
+    const q=getCosmetic(itemId),d=clean(s.economy);
+    if(!q||d.reservation||!compatible(q,friendId,s)||!integer(revision))return null;
+    const token=Object.freeze({item:q.id,friendId,currency:q.currency,cost:q.price});
+    previewed.set(token,{s,revision,snap:snapshot(s)});return token;
+   }catch{return null}
+  }
+  function quoteCosmetic(s,preview,revision){
+   try{
+    const prior=previewed.get(preview);previewed.delete(preview);
+    if(!prior||prior.s!==s||prior.revision!==revision||prior.snap!==snapshot(s))return null;
+    const o=getCosmetic(preview.item),d=clean(s.economy),owned=s.collection?.wardrobe?.owned||[];
+    if(!compatible(o,preview.friendId,s)||owned.includes(o.id)||(o.currency==='moon'?d.moon:s.bank)<o.price)return null;
+    return quote(s,revision,{kind:'cosmetic',item:o.id,friendId:preview.friendId,currency:o.currency,cost:o.price});
+   }catch{return null}
+  }
+  function drawRandom(){
+   const r=(adapters.random||Math.random)();requireOK(Number.isFinite(r)&&r>=0&&r<1);return r;
+  }
+  function weighted(arr){
+   if(arr.length===1)return arr[0];
+   let n=drawRandom()*arr.reduce((a,b)=>a+b.drawWeight,0);
+   for(const v of arr){n-=v.drawWeight;if(n<0)return v}
+   throw Error('invalid weight');
+  }
+  function outcome(t){
+   const d=t.economy;let tier='rare';
+   if(d.misses!==PITY-1){const x=drawRandom();tier=x<.10?'rare':x<.40?'item':x<.75?'stars':'empty'}
+   if(tier==='rare'){
+    const r=weighted(rare);requireOK(playable(r));d.misses=0;
+    if(d.rareOwned.includes(r.id)){t.bank=safeSum(t.bank,DUP);return {tier,duplicate:true,stars:DUP,rare:r.id,label:r.label}}
+    d.rareOwned.push(r.id);return {tier,rare:r.id,label:r.label,duplicate:false}
+   }
+   d.misses++;
+   if(tier==='item'){const i=weighted(items);add(d.inventory,i.id,i.drawQuantity);return {tier,item:i.id,label:i.label,qty:i.drawQuantity}}
+   if(tier==='stars'){requireOK(cfg.starPolicy==='uniform-integer');const n=MINSTAR+Math.floor(drawRandom()*(MAXSTAR-MINSTAR+1));t.bank=safeSum(t.bank,n);return {tier,stars:n}}
+   return {tier:'empty'};
+  }
+  function execute(s,q,revision,writer,commit){
+   try{
+    const prior=issued.get(q);issued.delete(q);
+    if(!prior||prior.s!==s||prior.revision!==revision||prior.snap!==snapshot(s))return {ok:false,code:'stale'};
+    return transaction(s,writer,commit,t=>{
+     const d=t.economy;requireOK(!d.reservation);
+     if(q.kind==='exchange'){
+      requireOK(integer(q.count,1)&&q.cost===q.count*RATE);
+      t.bank=balance(t.bank,q.cost);d.moon=safeSum(d.moon,q.count);return {kind:q.kind,count:q.count}
+     }
+     if(q.kind==='draw'){
+      requireOK(drawReady()&&integer(q.bush,0,2)&&q.cost===COST&&q.guaranteed===(d.misses===PITY-1));
+      d.moon=balance(d.moon,COST);return {kind:q.kind,result:outcome(t)}
+     }
+     if(q.kind==='item'){
+      const o=getItem(q.item);requireOK(o&&q.cost===o.price&&q.qty===o.purchaseQuantity);
+      t.bank=balance(t.bank,o.price);add(d.inventory,o.id,o.purchaseQuantity);return {kind:q.kind,item:o.id,qty:o.purchaseQuantity}
+     }
+     if(q.kind==='cosmetic'){
+      const o=getCosmetic(q.item);requireOK(compatible(o,q.friendId,s)&&q.currency===o.currency&&q.cost===o.price&&Array.isArray(t.collection?.wardrobe?.owned)&&!t.collection.wardrobe.owned.includes(o.id));
+      if(o.currency==='moon')d.moon=balance(d.moon,o.price);else t.bank=balance(t.bank,o.price);
+      // Acquisition only; equipment remains an explicit C wardrobe action.
+      t.collection.wardrobe.owned.push(o.id);return {kind:q.kind,item:o.id}
+     }
+     throw Error('invalid quote')
+    })
+   }catch{return {ok:false,code:'stale'}}
+  }
+  // In-progress use is escrowed as one consumed inventory item + persisted
+  // reservation. A normal settlement clears it atomically with the run
+  // receipt; quit/crash/reload restores one item, never extra Stars or Moon.
+  function reserve(s,itemId,runId,writer,commit){
+   const o=getItem(itemId);if(!o||!id(runId))return {ok:false,code:'unavailable'};
+   const r=transaction(s,writer,commit,t=>{
+    const d=t.economy;requireOK(!d.reservation);sub(d.inventory,itemId,1);d.reservation={item:itemId,runId};return {};
+   });
+   if(!r.ok)return r;
+   const lease=Object.freeze({item:itemId,runId});leases.set(lease,{s,effect:o.effect});activeLeases.set(s,lease);
+   return {ok:true,lease}
+  }
+  function takeEffect(lease){
+   if(!lease)return null;
+   const entry=leases.get(lease);leases.delete(lease);
+   if(!entry||activeLeases.get(entry.s)!==lease)return null;
+   activeLeases.delete(entry.s);
+   const r=clean(entry.s.economy).reservation;
+   return r?.runId===lease.runId&&r.item===lease.item?entry.effect:null;
+  }
+  function refund(s,runId,writer,commit){
+   try{
+    const d=clean(s.economy);if(!d.reservation)return {ok:true,code:'nothing'};
+    if(runId!==null&&runId!==d.reservation.runId)return {ok:false,code:'different-run'};
+    const result=transaction(s,writer,commit,t=>{const d=t.economy,item=d.reservation.item;add(d.inventory,item,1);d.reservation=null;return {item,kind:'refund'}});if(result.ok)activeLeases.delete(s);return result;
+   }catch{return {ok:false,code:'invalid-or-insufficient'}}
+  }
+  function routeOK(r,keys,challenge){
+   if(r.type==='achievement')return keys.includes(r.key);
+   return !!challenge&&challenge.won&&challenge.stage===r.stage&&(!r.requireRoute||challenge.lit);
+  }
+  function settlement(s,g,newKeys=[],challenge=null){
+   if(!g||!['win','dead'].includes(g.state)||!id(g.runId)||settledRuns.has(g))return null;
+   settledRuns.add(g);
+   const prior=s.economy,d=clean(prior);const result={moon:0,rare:[],consumed:null};
+   if(d.reservation?.runId===g.runId){result.consumed=d.reservation.item;d.reservation=null;activeLeases.delete(s)}
+   const grantMoon=(a,once)=>{
+    if(once&&d.claims.includes(a.id))return;
+    if(d.moon>MAX-a.amount)return; // do not consume a claim on overflow
+    d.moon+=a.amount;result.moon+=a.amount;if(once)d.claims.push(a.id)
+   };
+   for(const a of achievementAwards)if(newKeys.includes(a.badge))grantMoon(a,true);
+   if(challenge?.won)for(const a of challengeAwards)if(challenge.stage===a.stage&&(!a.requireRoute||challenge.lit))grantMoon(a,a.once);
+   for(const r of rare)if(playable(r)&&!d.rareOwned.includes(r.id)&&routeOK(r.route,newKeys,challenge)){d.rareOwned.push(r.id);result.rare.push(r.id)}
+   if(result.moon||result.rare.length||result.consumed){s.economy=clean(d);return result}
+   return null;
+  }
+  const settleStory=(s,g,keys)=>settlement(s,g,keys,null);
+  const settleChallenge=(s,g,won,lit)=>settlement(s,g,[],{won:won===true&&g.state==='win'&&g.runSpec?.mode==='challenge',lit:lit===true,stage:g.stageId});
+  return Object.freeze({config:cfg,rates,cost:COST,exchangeRate:RATE,pity:PITY,duplicateStars:DUP,starMin:MINSTAR,starMax:MAXSTAR,maxBalance:MAX,
+   empty,clean,wallet,getItem,getCosmetic,compatible,drawReady,ownsRare,quoteExchange,quoteDraw,quoteItem,previewCosmetic,quoteCosmetic,execute,reserve,takeEffect,refund,settleStory,settleChallenge});
+ }
+ const PRODUCTION=frozen({
+  // No amount, rare identity/route, item prices/effects, approved cosmetic or
+  // star-range distribution has been specified beyond V05-V08's bounds.
+  challengeAwards:[],achievementAwards:[],rare:[],items:[],cosmetics:[],starPolicy:null
+ });
+ return create(PRODUCTION,{
+  // A later approved character mapping must explicitly integrate playable
+  // acquisition; merely having a picture or a name is never sufficient.
+  rareReady:r=>window.MistwoodC?.rareGrantReady?.(r.id,r.friendId,r.slot)===true,
+  cosmeticReady:(o,friendId,s)=>window.MistwoodC?.owned(s,friendId)===true&&window.MistwoodC?.compatible(window.MistwoodC?.getOffer(o.id),friendId)===true
+ });
+})();
 </script><script>// Only cross-run progress is serialised. No DOM text or uploaded image data.
 (() => {
   'use strict';
@@ -2894,6 +3133,8 @@ window.MistwoodC=(()=>{
     if(boostCap!==5)check(x.collection===undefined);
     s.collection=MistwoodC.clean(x.collection,s);
     MistwoodC.sync(s);
+    if(boostCap!==5)check(x.economy===undefined);
+    s.economy=MistwoodD.clean(x.economy);
     return s;
   }
   function decode(str,file=false){
@@ -2932,6 +3173,12 @@ window.MistwoodC=(()=>{
   function install(data){
     window.save=data;Journal.ensure();window.chosen=save.chosen;
   }
+  function recoverD(){
+    if(!save.economy?.reservation)return true;
+    const r=MistwoodD.refund(save,null,canWrite,()=>commit(save));
+    if(!r.ok)toast('未完成局的一次性道具尚待安全存檔退回；請在月露帳本重試。',5000);
+    return r.ok;
+  }
   function init(){
     key=config.key;edition=config.edition;
     install(clean({}));show('new');
@@ -2957,6 +3204,7 @@ window.MistwoodC=(()=>{
         }
       }else onboard=true;
       install(data);refresh();show(!canWrite()?'session':state);
+      if(canWrite())recoverD();
     });
     window.addEventListener('storage',e=>{
       if((e.key===key||e.key===null)&&e.newValue!==raw&&canWrite()){conflict=true;show('conflict')}
@@ -3069,7 +3317,7 @@ window.MistwoodC=(()=>{
     dialog('本機進度','<div class="saveCard" data-bad="'+trouble()+'"><b>'+labels[status]+'　·　測試版獨立存檔</b><div>'+note[status]+' '+(!canWrite()?sessionReason:'')+'</div>'+
       '<small>最後儲存　'+time(stamp)+(revision?'　#'+revision:'')+'</small></div>'+
       '<div class="saveValues"><span>星砂 <b>'+n[0]+'</b></span><span>冒險 <b>'+n[1]+'</b></span><span>成就 <b>'+n[2]+'</b></span></div>'+
-      '<p>測試版與正式版分開儲存。只保留跨局進度與設定；圖片另存，JSON 備份不含圖片。請關閉仍開著的舊測試版分頁。</p>'+
+      '<p>月露 '+MistwoodD.wallet(save).moon+'。測試版與正式版分開儲存。D 資料寫入後請勿回退舊測試版；圖片另存，JSON 備份不含圖片。請關閉仍開著的舊測試版分頁。</p>'+
       '<div class="saveGrid">'+(canWrite()&&!blocked&&!conflict?'<button id="retrySave" class="gold">'+(status==='fail'?'重試儲存':'立即儲存')+'</button>':'')+
       '<button id="backup">匯出測試備份</button><button id="restore">匯入備份副本</button>'+
       (prev?'<button id="recover">查看上一份</button>':'')+
@@ -3088,13 +3336,14 @@ window.MistwoodC=(()=>{
       '<table><thead><tr><th>項目</th><th>現在</th><th>副本</th></tr></thead><tbody>'+
       ['星砂','完成局數','成就','救援','物品','取得欄位','測試商品'].map((k,i)=>'<tr><th>'+k+'</th><td>'+a[i]+'</td><td>'+b[i]+'</td></tr>').join('')+
       ['相簿朋友','已解開小祕密','已解鎖稱號','衣櫃持有'].map((k,i)=>'<tr><th>'+k+'</th><td>'+ca[i]+'</td><td>'+cb[i]+'</td></tr>').join('')+
+      '<tr><th>月露</th><td>'+MistwoodD.wallet(save).moon+'</td><td>'+MistwoodD.wallet(x.data).moon+'</td></tr><tr><th>未完成局待退道具</th><td>'+Number(!!save.economy?.reservation)+'</td><td>'+Number(!!x.data.economy?.reservation)+'</td></tr>'+
       '<tr><th>試作裝備</th><td>'+save.owned.filter(i=>i>=12).map(i=>Journal.items[i].name).join('、')+'</td><td>'+x.data.owned.filter(i=>i>=12).map(i=>Journal.items[i].name).join('、')+'</td></tr><tr><th>營地燈罩持有</th><td>'+(save.campLamp.owned?'有':'無')+'</td><td>'+(x.data.campLamp.owned?'有':'無')+'</td></tr><tr><th>永久強化等級</th><td>'+save.boosts.join(' / ')+'</td><td>'+x.data.boosts.join(' / ')+'</td></tr></tbody></table><div class="saveGrid"><button id="no">取消</button><button id="yes" class="gold">確認匯入副本</button></div>','savePanel',false);
     on('no',back);on('yes',()=>{
       if(!canWrite()){
         install(x.data);refresh();show('session');onboard=false;closePanel();toast('已載入本頁副本，未永久儲存。');return;
       }
       const ok=commit(x.data,true);
-      if(ok){const first=onboard;onboard=false;if(first)closePanel();else open()}else back();
+      if(ok){const first=onboard;onboard=false;recoverD();if(first)closePanel();else open()}else back();
       toast(ok?'已還原並儲存測試進度':'還原未完成，原資料保留。');
     });
   }
@@ -3892,12 +4141,13 @@ window.Vertical=(()=>{
     return {id,name,desc,icon,level};
   }
 
-  window.newRun=(hero=0,boosts=[0,0,0],move=hero*3,item=-1,passives=[],stageId=P1Stages.defaultId,preferredAffinity="none",runSpec=null)=>{
+  window.newRun=(hero=0,boosts=[0,0,0],move=hero*3,item=-1,passives=[],stageId=P1Stages.defaultId,preferredAffinity="none",runSpec=null,oneUse=null)=>{
     const stageSpec=P1Stages.stageOrDefault(stageId), schedule=[...stageSpec.elites,stageSpec.bossAt];
     const [strength=0,vitality=0,magnet=0]=boosts;
     const maxhp=Vertical.upgrade.value(1,vitality)+(item===0?20:0);
     // Weapon selection is independent from a companion's appearance.
     const family=Math.floor(move/3);
+    const dEffect=window.MistwoodD?.takeEffect(oneUse)||null;let dSpent=false;
     const moveDamage=damage[family]*[1,.82,1.2,1,1,1,1,.82,1.3][move];
     const moveRate=(move===1?1.3:move===2?.8:1)*(item===6?1.15:1)*Vertical.trials.rate(item);
     const moveCount=(family===2?(move===7?4:move===8?2:3):1)+(item===10?1:0);
@@ -3907,6 +4157,7 @@ window.Vertical=(()=>{
       rescue:null,rescued:false,helper:null,
       attackType:[1,5,4][family],onSpawn:null,
       multiplier:(a,e)=>window.Types?.mult(a,e.types,e.kind===4)??1};
+    if(dEffect)g.oneUseItem=oneUse.item;
     // Legacy direct engine callers remain compatible for regression fixtures.
     // The live controller always supplies a locked B spec.
     if(runSpec){
@@ -4034,7 +4285,7 @@ window.Vertical=(()=>{
     }
     let mx=1,my=0,shot=0,storm=0,frost=0,regen=0,spawnIn=.38,stage=0,pattern=0;
     let lastHurt=0,itemHealAt=5,leafVolleys=0,nextStrike=0,strikes=0;
-    const power=()=> Vertical.upgrade.value(0,strength)*(1+upgrades[0]*.25)*(1+.34*p.tier)*(item===1?1.1:1)*(g.path===1?1.4:1)*superMode.damage();
+    const power=()=> Vertical.upgrade.value(0,strength)*(1+upgrades[0]*.25)*(1+.34*p.tier)*(item===1?1.1:1)*(g.path===1?1.4:1)*superMode.damage()*(dEffect?.kind==='damage'?dEffect.multiplier:1);
     function fx(type,x,y,r,color,duration,text='',vx=0,vy=0) {
       if(g.effects.length>165) g.effects.shift();
       g.effects.push({type,x,y,r,color,t:duration,duration,text,vx,vy,span:r});
@@ -4134,10 +4385,12 @@ window.Vertical=(()=>{
       if(!mult)return;
       const raw=Math.min(attackType===13&&dmg>=20?100:(g.hard?8:7),Math.round(dmg*mult));
       const amount=Math.max(1,Math.round((Math.round(raw*(g.rescue?.inside ? .8 : 1))-upgrades[5]*2-(item===5?2:0))*superMode.taken()));
+      if(dEffect?.kind==='shield'&&!dSpent&&amount>=p.hp){dSpent=true;p.ifr=.75;fx('text',p.x,p.y-32,17,'#b3f4ff',.75,'護盾擋下',0,-45);g.onEvent('oneUseShield');return}
       lastHurt=g.time;
       p.hp=Math.max(0,p.hp-amount);p.ifr=.75;p.slow=slow;
       fx('text',p.x,p.y-32,17,'#ff868b',.75,'−'+amount,0,-45);sparks(p.x,p.y,'#ff8e96',7);
       window.MistwoodMotion?.hurt(p,g.time);g.onEvent('hurt');
+      if(dEffect?.kind==='heal'&&!dSpent&&p.hp>0&&p.hp<=p.maxhp*dEffect.atFraction){dSpent=true;heal(Math.floor(p.maxhp*dEffect.fraction));g.onEvent('oneUseHeal')}
       if(p.hp>0&&p.hp<p.maxhp*.3&&activate(5))heal(20);
       if(p.hp===0&&item===8&&!g.revived){
         g.revived=true;p.ifr=2;p.slow=0;heal(Math.ceil(p.maxhp/2));
@@ -4404,7 +4657,7 @@ window.Vertical=(()=>{
         }
       }
       // Preserve fractions of a fixed step so firing-rate upgrades add their full effect.
-      shot=Math.max(-dt,shot)+pace[family]/((1+upgrades[1]*.22+.09*p.tier)*moveRate*(rapid?1.25:1));
+      shot=Math.max(-dt,shot)+pace[family]/((1+upgrades[1]*.22+.09*p.tier)*moveRate*(rapid?1.25:1)*(dEffect?.kind==='attack-speed'?dEffect.multiplier:1));
       window.MistwoodMotion?.attack(p,g.time,closest.x-p.x,closest.y-p.y);g.onEvent('shoot');
     }
     function impact(b,e){
@@ -5691,10 +5944,10 @@ function cCollection(tab='album',focus=null,preview=null){
   const valid= C.owned(save,f.id)?f:C.friends[0];
   const current=c.wardrobe.equipped[valid.id]||{};
   const sample=C.getOffer(preview);
-  body+='<div class="cIntro"><b>'+valid.name+'・四態預覽</b><p>外觀僅改畫面，所有戰鬥數值為 0。四個型態都相容且美術核准的外觀才可裝備。可先預覽再選；商店與確定購買留 D 批，不會在這裡扣星砂。</p></div><div class="cFriendPick">'+C.friends.filter(a=>C.owned(save,a.id)).map(a=>'<button id="cFriend'+a.slot+'" aria-pressed="'+(a.id===valid.id)+'">'+a.name+'</button>').join('')+'</div>'+
+  body+='<div class="cIntro"><b>'+valid.name+'・四態預覽</b><p>外觀僅改畫面，所有戰鬥數值為 0。四個型態都相容且美術核准的外觀才可裝備。可先預覽再選；外觀商店僅販售已核准四態圖資，不會在衣櫃預覽扣貨幣。</p></div><div class="cFriendPick">'+C.friends.filter(a=>C.owned(save,a.id)).map(a=>'<button id="cFriend'+a.slot+'" aria-pressed="'+(a.id===valid.id)+'">'+a.name+'</button>').join('')+'</div>'+
   '<div class="cForms">'+C.formNames.map((name,i)=>'<figure><canvas width="192" height="192" id="cForm'+i+'" aria-label="'+valid.name+' '+name+'"></canvas><figcaption>'+name+(i===3?(custom(valid.slot,2)?'（本機圖沿用第三態）':window.MistwoodArt?.hero(valid.slot,3)?'':'（原型示意，正式滿燈圖待交）'):valid.slot===9&&i>0?'（既有外形不變）':'')+'</figcaption></figure>').join('')+'</div>'+
   '<div class="cIntro"><b>目前穿戴：'+(Object.values(current).map(id=>C.getOffer(id)?.label).filter(Boolean).join('、')||'原裝')+'</b><p>已持有 '+c.wardrobe.owned.length+' 件外觀・持有不等於穿戴。預覽不增加持有或稱號。</p></div><div class="cActions"><button id="cBase" aria-pressed="'+(!sample)+'">原裝預覽</button><button id="cSample" aria-pressed="'+(sample?.previewOnly===true)+'">星紋定位樣板（試戴）</button></div>'+
-  '<p class="cNote">定位樣板只示範四態共用圖層與錨點，並非定版美術。未核准、不可購買或裝備、不會入庫。</p><button id="cShopGate" disabled>外觀商店・等待定版圖資與 D 批</button>'+
+  '<p class="cNote">定位樣板只示範四態共用圖層與錨點，並非定版美術。未核准、不可購買或裝備、不會入庫。</p><button id="cShopGate">外觀商店・查看／預覽</button>'+
   C.art.filter(o=>!o.previewOnly).map((o,i)=>'<article class="cOffer"><b>'+o.label+'</b><p>'+(C.compatible(o,valid.id)?'四態相容':'不相容／待核准')+'</p><button id="cPreview'+i+'">預覽</button><button id="cEquip'+i+'" '+(!writable||!C.compatible(o,valid.id)||!c.wardrobe.owned.includes(o.id)?'disabled':'')+'>確認裝備</button></article>').join('')+
   '<button id="cUnequip" '+(!writable||!Object.keys(current).length?'disabled':'')+'>卸下全部外觀</button>';
   dialog('朋友衣櫃',body,'cPanel');
@@ -5704,6 +5957,7 @@ function cCollection(tab='album',focus=null,preview=null){
   }
   for(const a of C.friends.filter(a=>C.owned(save,a.id)))cBind('cFriend'+a.slot,()=>cCollection('wardrobe',a.id));
   cBind('cSample',()=>cCollection('wardrobe',valid.id,'anchor-sample'));
+  cBind('cShopGate',()=>dCosmetics(valid.id));
   cBind('cBase',()=>cCollection('wardrobe',valid.id,null));
   C.art.filter(o=>!o.previewOnly).forEach((o,i)=>{
    cBind('cPreview'+i,()=>cCollection('wardrobe',valid.id,o.id));
@@ -5725,6 +5979,105 @@ function cCollection(tab='album',focus=null,preview=null){
 }
 
 $on('collection',()=>cCollection('album'));
+// D optional economy panels. Existing game-currency only, no monetization.
+// All products lacking official identifiers, values or art are visibly closed.
+const dWriter=()=>Progress.canWrite()&&!Progress.needsChoice();
+const dEsc=v=>String(v).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const dBal=()=>window.MistwoodD.wallet(save);
+const dNav=(id,fn)=>{const b=$(id);if(b)b.onclick=()=>{if($(id)===b&&!b.disabled&&cLive())fn()}};
+const dMsg=r=>r?.ok?'已儲存。':r?.code==='save-failed'?'儲存失敗，這次交易已撤回，沒有扣款。':r?.code==='write-lock'?'本頁無安全寫入權限，沒有扣款。':'條件已改變或尚未開放，沒有扣款。';
+const dAvailable=()=>dWriter()&&!dBal().reservation;
+const dEffectText=e=>e.kind==='damage'?'本局傷害 ×'+e.multiplier:e.kind==='attack-speed'?'本局一般攻擊頻率 ×'+e.multiplier:e.kind==='shield'?'本局擋下 1 次致命傷':'受擊後生命降至 '+Math.round(e.atFraction*100)+'% 以下時，單次回復最多 '+Math.round(e.fraction*100)+'% 最大生命。';
+function dConfirm(title,body,quote,back,onSuccess){
+  if(!cLive()||!quote)return;
+  dialog(title,body+'<p>只使用遊戲內貨幣。確認後才會扣除。</p><div class="actions"><button id="dCancel">取消</button><button id="dConfirm" class="gold" '+(!dAvailable()?'disabled':'')+'>確定</button></div>');
+  dNav('dCancel',back);dNav('dConfirm',()=>{
+    const r=MistwoodD.execute(save,quote,Progress.revision,dWriter,persist);
+    $('bank').textContent=save.bank;
+    if(r.ok){refreshHero();onSuccess(r)}else{back();toast(dMsg(r))}
+  });
+}
+function dWallet(){
+  if(!cLive())return;
+  const D=MistwoodD,b=dBal(),write=dAvailable(),max=Math.min(Math.floor(save.bank/D.exchangeRate),D.maxBalance-b.moon);
+  dialog('月露帳本・商店','<div class="saveCard"><b>星砂 '+save.bank+'　月露 '+b.moon+'</b><p>都是遊戲內貨幣，沒有現金購買、沒有倒數或每日上限。</p></div>'+
+    '<p>月露可由遊玩獎勵、成就與星砂兌換取得。挑戰及成就的具體月露獎額尚待裁定，目前不預發。</p>'+
+    (!D.drawReady()&&!D.config.cosmetics.some(o=>o.currency==='moon')?'<p class="saveAlert">目前沒有可使用月露的已核准獎品或商品；可以先保留星砂，等開放再兌換。</p>':'')+
+    '<div class="jItem"><b>星砂 → 月露</b><p>100 星砂 = 1 月露；只限整數、單向、不可反兌。</p><label for="dExchangeCount">要兌幾顆月露</label><input id="dExchangeCount" type="number" inputmode="numeric" step="1" min="1" max="'+Math.max(1,max)+'" value="1" style="max-width:100%;min-height:44px"><button id="dExchange" '+(!write||max<1?'disabled':'')+'>查看兌換明細</button></div>'+
+    (b.reservation?'<p class="saveAlert">有一件未完成局的道具等待退回。先確保安全存檔，退回後才能交易。</p><button id="dRefund" '+(!dWriter()?'disabled':'')+'>重試退回</button>':'')+
+    '<div class="saveGrid"><button id="dDraw">草叢探索（可選）</button><button id="dItems">一次性道具</button><button id="dCosmetics">外觀商店</button><button id="dBack">回星砂工坊</button></div>'+
+    (!dWriter()?'<p class="saveAlert" role="alert">本頁無安全寫入權限，不能兌換或購買。</p>':''));
+  dNav('dExchange',()=>{
+    const text=String($('dExchangeCount').value??'').trim();
+    if(!/^\d+$/.test(text)){toast('請輸入整數月露數量。');return}
+    const q=D.quoteExchange(save,Number(text),Progress.revision);if(!q){toast('星砂不足、數量不合法，或尚有等待退回的道具。');return}
+    dConfirm('確認兌換','<p>將使用 <b>'+q.cost+' 星砂</b>，取得 <b>'+q.count+' 月露</b>。兌換不可反向，取消完全不扣款。</p>'+(!D.drawReady()&&!D.config.cosmetics.some(o=>o.currency==='moon')?'<p>月露目前沒有可消費的已核准內容；你也可以取消、先保留星砂。</p>':''),q,dWallet,()=>{dWallet();toast('月露已兌換。')});
+  });
+  dNav('dRefund',()=>{const r=D.refund(save,null,dWriter,persist);dWallet();toast(r.ok?'已退回未完成局的道具。':dMsg(r))});
+  dNav('dDraw',dDraw);dNav('dItems',dItems);dNav('dCosmetics',()=>dCosmetics());dNav('dBack',()=>workshop());
+}
+function dDraw(){
+  if(!cLive())return;
+  const D=MistwoodD,b=dBal(),ready=D.drawReady(),pay=ready&&dAvailable()&&b.moon>=D.cost,guaranteed=b.misses===9;
+  dialog('草叢探索・可選活動','<p>每次使用 3 月露，三叢任選一叢，三者機率完全相同。不會顯示未選的結果。</p>'+
+    '<div class="saveCard"><b>一般配率</b><p>稀有夥伴 10%<br>一次性道具 30%<br>50–100 星砂 35%<br>空 25%</p><p>連續9次沒有稀有級，第10次稀有級100%；稀有級後重新計算。重複已取得稀有夥伴自動換150星砂。稀有夥伴也保留成就或挑戰的非抽選取得路徑。</p></div>'+
+    '<p>目前月露 '+b.moon+'；保底紀錄 '+b.misses+' / 9。'+(guaranteed?'此回合若開放，配率為稀有級100%、其餘0%。':'目前適用一般配率。')+'</p>'+
+    (!ready?'<p class="saveAlert">獎池、玩法取得路徑、道具數量及星砂區間取值方式尚未核准，探索整體暫不開放，現在不會扣月露。</p>':'')+
+    '<div class="grid">'+[0,1,2].map(i=>'<button id="dBush'+i+'" class="card" '+(!pay?'disabled':'')+'><b>草叢 '+(i+1)+'</b><span>任一草叢同機率</span></button>').join('')+'</div><p>完全可略過，不影響通關，也沒有倒數。</p><button id="dDrawBack">回帳本</button>');
+  [0,1,2].forEach(i=>dNav('dBush'+i,()=>{
+    const q=D.quoteDraw(save,i,Progress.revision);if(!q){dDraw();return}
+    dConfirm('確認探索草叢 '+(i+1),'<p>使用3月露，只開這一叢。'+(q.guaranteed?'本次稀有級100%。':'稀有10%、道具30%、星砂35%、空25%。')+'</p>',q,dDraw,r=>{
+      const x=r.result;const msg=x.tier==='rare'?(x.duplicate?'已持有，轉為150星砂。':'取得 '+dEsc(x.label)+'。'):x.tier==='item'?'取得 '+dEsc(x.label)+' ×'+x.qty+'。':x.tier==='stars'?'取得 '+x.stars+' 星砂。':'這叢沒有物品。';
+      dialog('探索結果','<p>'+msg+'</p><p>剩餘月露 '+dBal().moon+'。</p><button id="dResultBack">回帳本</button>');dNav('dResultBack',dWallet);
+    })
+  }));
+  dNav('dDrawBack',dWallet);
+}
+function dItems(){
+  if(!cLive())return;
+  const D=MistwoodD,b=dBal(),list=D.config.items;
+  dialog('一次性道具','<p>每局最多帶一件、可完全不帶。完成本局才用掉；中途離開、關頁或當機，下次安全讀取時會自動退回。強化不留到下局，也不能永久疊加。</p>'+
+    '<p>星砂 '+save.bank+'</p>'+(!list.length?'<p class="cNote">正式品項、效果量、售價與取得數量尚待裁定，暫不販售或入庫。</p>':list.map((o,i)=>'<article class="jItem"><b>'+dEsc(o.label)+'</b><p>'+o.price+' 星砂，取得 '+o.purchaseQuantity+' 件；目前持有 '+(b.inventory[o.id]||0)+'</p><p>'+dEsc(dEffectText(o.effect))+'</p><button id="dItem'+i+'" '+(!dAvailable()||save.bank<o.price?'disabled':'')+'>查看購買明細</button></article>').join(''))+
+    '<button id="dItemBack">回帳本</button>');
+  list.forEach((o,i)=>dNav('dItem'+i,()=>{const q=D.quoteItem(save,o.id,Progress.revision);if(!q){dItems();return}
+    dConfirm('確認一次性道具','<p>使用 '+q.cost+' 星砂，取得 '+dEsc(o.label)+' ×'+q.qty+'。不會自動裝備。</p>',q,dItems,()=>{dItems();toast('道具已入庫。')})}));
+  dNav('dItemBack',dWallet);
+}
+function dCosmetics(friendId=null){
+  if(!cLive())return;
+  const D=MistwoodD,C=MistwoodC,who=C.owned(save,friendId)?C.friend(friendId):C.friends[0],list=D.config.cosmetics;
+  const owned=save.collection?.wardrobe?.owned||[];
+  dialog('外觀商店・零戰力','<p>一般外觀使用星砂，稀有外觀使用月露。直接購買、不靠抽選。外觀不影響任何戰鬥數值；每件須有四種型態相容圖層。</p>'+
+    '<p>星砂 '+save.bank+'　月露 '+dBal().moon+'</p><div class="cFriendPick">'+C.friends.filter(f=>C.owned(save,f.id)).map(f=>'<button id="dFashionFriend'+f.slot+'" aria-pressed="'+(f.id===who.id)+'">'+dEsc(f.name)+'</button>').join('')+'</div>'+
+    (!list.length?'<p class="cNote">正式商品、價錢、稀有度及四態圖層尚待核准。本頁不販售、不扣貨幣。</p>':list.map((o,i)=>'<article class="jItem"><b>'+dEsc(o.label)+'</b><p>'+o.price+(o.currency==='moon'?' 月露':' 星砂')+' · '+(owned.includes(o.id)?'已持有':D.compatible(o,who.id,save)?'四態相容':'不相容／未核准')+'</p><button id="dFashion'+i+'" '+(!D.compatible(o,who.id,save)?'disabled':'')+'>四態預覽</button></article>').join(''))+
+    '<div class="actions"><button id="dWardrobePreview">看現有定位樣板</button><button id="dFashionBack">回帳本</button></div>','cPanel');
+  C.friends.filter(f=>C.owned(save,f.id)).forEach(f=>dNav('dFashionFriend'+f.slot,()=>dCosmetics(f.id)));
+  list.forEach((o,i)=>dNav('dFashion'+i,()=>{
+    const token=D.previewCosmetic(save,o.id,who.id,Progress.revision),art=C.getOffer(o.id);
+    if(!token||!C.completeLayers(art))return;
+    dialog('四態外觀預覽','<b>'+dEsc(o.label)+'</b><p>零戰力。'+token.cost+(token.currency==='moon'?' 月露':' 星砂')+'；預覽不收費。</p><div class="cForms">'+C.formNames.map((name,j)=>'<figure><canvas id="dPreviewForm'+j+'" width="192" height="192"></canvas><figcaption>'+name+'</figcaption></figure>').join('')+'</div><div class="actions"><button id="dFashionCancel">取消</button><button id="dFashionBuy" '+(!dAvailable()||owned.includes(o.id)?'disabled':'')+'>查看確認明細</button></div>','cPanel');
+    for(let j=0;j<4;j++)C.compose($('dPreviewForm'+j),getHero(who.slot,Math.min(j,2),0,j),[{...art.formLayers[j],slot:art.slot}]);
+    dNav('dFashionCancel',()=>dCosmetics(who.id));dNav('dFashionBuy',()=>{const q=D.quoteCosmetic(save,token,Progress.revision);if(!q){dCosmetics(who.id);toast('餘額不足、已持有或條件改變。');return}
+      dConfirm('確認外觀購買','<p>使用 '+q.cost+(q.currency==='moon'?' 月露':' 星砂')+'，取得 '+dEsc(o.label)+'，不會自動穿戴。</p>',q,()=>dCosmetics(who.id),()=>{dCosmetics(who.id);toast('外觀已入衣櫃。')})})
+  }));
+  dNav('dWardrobePreview',()=>cCollection('wardrobe',who.id,'anchor-sample'));dNav('dFashionBack',dWallet);
+}
+function chooseDUse(affinity){
+  if(!loaded||Progress.needsChoice?.()||(g&&['play','level'].includes(g.state)))return;
+  const D=window.MistwoodD,before=dBal();
+  if(before.reservation){
+    const r=D.refund(save,null,dWriter,persist);
+    if(!r.ok)toast('未完成局道具仍等待安全存檔退回。可不帶道具遊玩。');
+  }
+  const b=dBal(),list=D.config.items.filter(o=>(b.inventory[o.id]||0)>0);
+  if(!list.length||!dWriter()||b.reservation){launch(affinity);return}
+  const current=g;
+  dialog('本局一次性道具（選用）','<p>可不帶道具。最多一件，完成這一局才消耗；離開或當機則自動退回。不會永久疊加。</p><button id="dNoItem" class="gold">不帶道具，開始冒險</button>'+
+    list.map((o,i)=>'<div class="jItem"><b>'+dEsc(o.label)+'</b><p>持有 '+b.inventory[o.id]+' 件</p><p>'+dEsc(dEffectText(o.effect))+'</p><button id="dUse'+i+'">帶一件並開始</button></div>').join('')+'<button id="dUseCancel">取消</button>');
+  const bind=(id,fn)=>{const b=$(id);b.onclick=()=>{if($(id)===b&&g===current&&!b.disabled)fn()}};
+  bind('dNoItem',()=>launch(affinity));bind('dUseCancel',()=>closePanel());list.forEach((o,i)=>bind('dUse'+i,()=>launch(affinity,o.id)));
+}
+
 $on('element',()=>Types.open());
 function help(){
   dialog('森林指南','<div class="guide"><p><b>拖著走，夥伴會自己攻擊。</b><br>撿亮晶晶升級。紅圈出現就離開，快被包圍時按衝刺。</p><p>每關有兩隻菁英。55 秒左右，進綠圈站滿 3 秒可以救夥伴。首領時間依關卡，打贏才過關。</p><p>' + (chosen===9?'救援夥伴在第 5 級選招式路線，第 9 級強化招式，外形不變。':'第 5 級選路線，第 9 級再進化。') + '看到「不太有效」就試試右下角換招！</p></div>'+
@@ -5747,7 +6100,7 @@ function workshop(q=null){
   const writable=Progress.canWrite()&&!Progress.needsChoice();
   dialog('星砂工坊','<div class="center income">'+icon('gem')+' '+save.bank+' 顆星砂</div><p>強化會保留，所有夥伴都能用。'+(!writable?'本頁無安全寫入權限，暫停購買。':'')+'</p>'+
     save.boosts.map((level,i)=>'<div class="line">'+icon(['swords','heart','magnet'][i])+'<div><b>'+names[i]+'　'+level+' / 5 '+u.badge(level)+'</b><small>'+u.label(i,level)+(level<5?' → '+u.label(i,level+1):'')+'</small></div><button id="up'+i+'" '+(!writable||level===5||save.bank<price[level]?'disabled':'')+'>'+(level===5?'已滿級':(q?.i===i?'確認 ':'')+price[level]+' 顆')+'</button></div>').join('')+
-    (q?'<button id="cancelUpgrade">取消購買</button>':'')+'<div class="actions"><button id="gear">解鎖物品</button><button id="talent">永久能力</button></div><div class="actions"><button id="p1Shop">擴充工坊（測試）</button></div>');
+    (q?'<button id="cancelUpgrade">取消購買</button>':'')+'<div class="actions"><button id="gear">解鎖物品</button><button id="talent">永久能力</button></div><div class="actions"><button id="p1Shop">擴充工坊（測試）</button></div><div class="saveCard"><b>月露 '+dBal().moon+'</b><div>遊戲內兌換、草叢探索、一次性道具與外觀</div><button id="dEconomy">開啟月露帳本</button></div>');
   save.boosts.forEach((level,i)=>{
     const button=$('up'+i);
     button.onclick=()=>{
@@ -5759,7 +6112,7 @@ function workshop(q=null){
       else toast(outcome==='save-failed'?'儲存未成功，購買已撤回；請檢查本機進度。':'購買條件已改變，請重新確認。');
     };
   });if(q)$on('cancelUpgrade',()=>workshop());
-  $on('gear',()=>Journal.open(1));$on('talent',()=>Journal.open(2));$on('p1Shop',()=>expandedShop());
+  $on('gear',()=>Journal.open(1));$on('talent',()=>Journal.open(2));$on('p1Shop',()=>expandedShop());$on('dEconomy',dWallet);
 }
 function expandedShop(q=null){
   if(g)return;
@@ -5864,27 +6217,33 @@ function event(kind,data){
   }
 }
 function start(){
-  if(!loaded||Progress.needsChoice?.()||(g&&g.state==='play'))return;
+  if(!loaded||Progress.needsChoice?.()||(g&&['play','level'].includes(g.state)))return;
   if(!MistwoodB.available(save,selectedMode,selectedStage)){stageMenu();return;}
   const item=Journal.item();
-  if(item!==Vertical.trials.charmId){launch('none');return}
+  if(item!==Vertical.trials.charmId){chooseDUse('none');return}
   const t=Vertical.trials, current=g;
   dialog('換招護符・選擇本局強化傾向','<p>前 2 次出現四張強化卡時，若第 1 格還未符合你的傾向，有合法候選才在第 2 格保留一張；不加卡、不重抽、不收費。</p><div class="grid">'+Object.entries(t.affinities).map(([k,label])=>'<button id="affinity-'+k+'" class="card">'+label+'</button>').join('')+'</div><button id="affinityCancel">取消，照原本規則出發</button><button id="affinityBack">回營地</button>','',false);
   for(const k of Object.keys(t.affinities)){
-    const button=$('affinity-'+k);button.onclick=()=>{if($('affinity-'+k)===button&&g===current&&Journal.item()===t.charmId)launch(k)};
+    const button=$('affinity-'+k);button.onclick=()=>{if($('affinity-'+k)===button&&g===current&&Journal.item()===t.charmId)chooseDUse(k)};
   }
-  const cancel=$('affinityCancel');cancel.onclick=()=>{if($('affinityCancel')===cancel&&g===current)launch('none')};
+  const cancel=$('affinityCancel');cancel.onclick=()=>{if($('affinityCancel')===cancel&&g===current)chooseDUse('none')};
   $on('affinityBack',camp);
 }
-function launch(affinity){
-  if(!loaded||Progress.needsChoice?.()||(g&&g.state==='play'))return;
+function launch(affinity,oneUseItem=null){
+  if(!loaded||Progress.needsChoice?.()||(g&&['play','level'].includes(g.state)))return;
   if(!MistwoodB.available(save,selectedMode,selectedStage)){stageMenu();return;}
   const runSpec=MistwoodB.spec(selectedMode,selectedDifficulty,selectedStage);
+  let useLease=null,useRunId=null;
+  if(oneUseItem){
+    useRunId=Progress.newId();const r=MistwoodD.reserve(save,oneUseItem,useRunId,dWriter,persist);
+    if(!r.ok){toast('一次性道具尚未安全儲存，沒有消耗。');return}
+    useLease=r.lease;
+  }
   Vertical.reset();cancelFrame();resetInput();closePanel();tone(510,.14);
   home.hidden=true;arena.hidden=false;paused=false;
-  g=newRun(initial(),save.boosts.slice(),Journal.move(),Journal.item(),Journal.passives(),selectedStage,affinity,runSpec);
+  try{g=newRun(initial(),save.boosts.slice(),Journal.move(),Journal.item(),Journal.passives(),selectedStage,affinity,runSpec,useLease)}catch(e){if(useRunId)MistwoodD.refund(save,useRunId,dWriter,persist);camp();toast('冒險未能開始。若道具尚待退回，請到月露帳本重試。');return}
   g.r1Revisit=(save.p1?.clears?.[selectedStage]||0)>0;
-  g.runId=Progress.newId();MistwoodC.start(save,g,chosen);BattleClock.reset(g);
+  g.runId=useRunId||Progress.newId();MistwoodC.start(save,g,chosen);BattleClock.reset(g);
   g.attackType=Types.main[initial()];g.p.types=defense();g.onEvent=event;
   setupFoes();lastAttack=-1;lastHud=-1;stageAt=0;turnStart=0;pickTime=0;teaching=save.journal.stats.runs?3:0;
   $('bossbar').hidden=true;$('stats').replaceChildren();$('toast').hidden=true;
@@ -5978,6 +6337,7 @@ function level(){
   }));
 }
 function camp(){
+  if(g&&dBal().reservation?.runId===g.runId){const r=MistwoodD.refund(save,g.runId,dWriter,persist);if(!r.ok)toast('道具尚待安全退回，請到月露帳本重試。')}
   cancelFrame();resetInput();g?.cancelSuperEvolution();g=null;paused=false;closePanel();arena.hidden=true;home.hidden=false;refreshHero()
 }
 function resume(){
@@ -5990,15 +6350,16 @@ function pause(){
   dialog('暫停冒險','<div class="center"><b>'+fmt(g.time)+'　·　Lv.'+g.p.lv+'　·　擊倒 '+g.kills+'</b><p>拖著走，滑到按鈕也可以出招。<br>空白鍵衝刺，Q 換招。</p><details><summary>？圈圈玩法</summary><p>◇ 金色缺口：快離開！跟箭頭跑出包圍。<br>＋ 綠色救援圈：進圈停留3秒。<br>！紅色斜紋圈：走出去躲攻擊。<br>○ 角色狀態圈：短暫護身、緩速或滿燈，請看字牌。</p></details></div><div class="actions"><button id="leave">回營地</button><button id="go" class="gold">繼續</button></div>','pause',false);
   $on('go',resume);
   $on('leave',()=>{
-    dialog('要離開這一局嗎？','<p>離開不會結算這一局的星砂、成就與救援。</p><div class="actions"><button id="quit">確認離開</button><button id="go" class="gold">繼續冒險</button></div>','pause',false);
+    dialog('要離開這一局嗎？','<p>離開不會結算這一局的星砂、成就與救援；已帶的一次性道具會退回。</p><div class="actions"><button id="quit">確認離開</button><button id="go" class="gold">繼續冒險</button></div>','pause',false);
     $on('go',resume);$on('quit',camp);
   });
 }
+function dResultText(r){if(!r)return '';return (r.moon?'<p>月露 +'+r.moon+'</p>':'')+(r.rare?.length?'<p>由遊玩取得稀有夥伴：'+r.rare.map(id=>dEsc(MistwoodD.config.rare.find(o=>o.id===id)?.label||id)).join('、')+'</p>':'')+(r.consumed?'<p>本局使用的一次性道具已結算。</p>':'')}
 function finish(){
   cancelFrame();resetInput();
   if(g.runSpec?.mode==='challenge'){
     const r=MistwoodB.settle(save,g,persist),win=g.state==='win';
-    dialog(win?'挑戰成功':'挑戰未達標','<div class="center"><b>'+P1Stages.label(g.stageId)+' · '+MistwoodB.names[g.runSpec.difficulty]+' · 限時存活</b><p>'+fmt(g.time)+' / '+fmt(g.runSpec.limit)+'　·　擊倒 '+g.kills+'</p>'+(g.bRoute?'<p>亮路樣本：'+(MistwoodB.routeComplete(g)?'兩盞燈已連通':'尚未連通')+'（選做，不影響通關）</p>':'')+(r?.newTitles?.length?'<p>解鎖稱號：'+r.newTitles.map(id=>MistwoodC.title(id).name).join('、')+'</p>':'')+(r?.record?'<p>個人紀錄：成功 '+r.record.wins+' / '+r.record.runs+' 局；最長 '+fmt(r.record.bestSec)+'</p>':'')+'<p>挑戰紀錄獨立保存，不改闖關首通、保底、星砂或救援；挑戰獎勵等 D 批接入。</p></div>'+(g.bRoute?Vertical.trail(g):'')+(storageNotice()?'<p class="saveAlert" role="alert">進度還沒存好，請匯出備份。</p>':'')+'<div class="actions"><button id="homebtn">回營地</button><button id="retry" class="gold">再玩一次</button></div>','result',false);
+    dialog(win?'挑戰成功':'挑戰未達標','<div class="center"><b>'+P1Stages.label(g.stageId)+' · '+MistwoodB.names[g.runSpec.difficulty]+' · 限時存活</b><p>'+fmt(g.time)+' / '+fmt(g.runSpec.limit)+'　·　擊倒 '+g.kills+'</p>'+(g.bRoute?'<p>亮路樣本：'+(MistwoodB.routeComplete(g)?'兩盞燈已連通':'尚未連通')+'（選做，不影響通關）</p>':'')+(r?.newTitles?.length?'<p>解鎖稱號：'+r.newTitles.map(id=>MistwoodC.title(id).name).join('、')+'</p>':'')+(r?.record?'<p>個人紀錄：成功 '+r.record.wins+' / '+r.record.runs+' 局；最長 '+fmt(r.record.bestSec)+'</p>':'')+'<p>挑戰紀錄獨立保存，不改闖關首通、星砂或救援。月露獎額依正式規格，未裁時不發。</p>'+dResultText(r?.d)+'</div>'+(g.bRoute?Vertical.trail(g):'')+(storageNotice()?'<p class="saveAlert" role="alert">進度還沒存好，請匯出備份。</p>':'')+'<div class="actions"><button id="homebtn">回營地</button><button id="retry" class="gold">再玩一次</button></div>','result',false);
     $on('homebtn',camp);$on('retry',start);tone(win?860:330,.21);return;
   }
   const r=Journal.settle(g,chosen),win=g.state==='win',t=g.p.tier;
@@ -6009,7 +6370,7 @@ function finish(){
   dialog(win?'冒險成功':'回營地休息一下','<div class="center"><canvas id="resultpic" width="180" height="180"></canvas><div id="highlight"></div><div class="muted">'+fmt(g.time)+'　·　Lv.'+g.p.lv+'　·　擊倒 '+g.kills+'</div><div class="income">'+icon('gem')+' +'+r.total+' 星砂</div>'+(r.albumBonus?'<p>朋友相簿 +'+r.albumBonus+' 星砂</p>':'')+(r.newTitles?.length?'<p>解鎖稱號：'+r.newTitles.map(id=>MistwoodC.title(id).name).join('、')+'</p>':'')+(r.medals.length?'<div>'+icon('trophy')+' '+r.medals[0].name+(r.medals.length>1?' 等 '+r.medals.length+' 個新成就':'')+'</div>':'')+'<p>'+next+'</p>'+P1Rewards.summary(r.acquisition)+'</div>'+
     (Vertical.first(g)?Vertical.trail(g):'')+
     (storageNotice()?'<p class="saveAlert" role="alert">進度還沒存好。回營地點存檔按鈕，重試或匯出。</p>':'')+
-    '<p>闖關 · '+P1Stages.label(g.stageId)+' · '+MistwoodB.names[g.runSpec.difficulty]+(win?' · 已通關':' · 尚未通關')+'</p><div class="actions"><button id="homebtn">換夥伴</button><button class="gold" id="retry">再玩一次</button></div>'+(canNext?'<div class="actions"><button class="gold" id="nextStage">前往下一關</button></div>':'')+
+    dResultText(r?.d)+'<p>闖關 · '+P1Stages.label(g.stageId)+' · '+MistwoodB.names[g.runSpec.difficulty]+(win?' · 已通關':' · 尚未通關')+'</p><div class="actions"><button id="homebtn">換夥伴</button><button class="gold" id="retry">再玩一次</button></div>'+(canNext?'<div class="actions"><button class="gold" id="nextStage">前往下一關</button></div>':'')+
     '<details><summary>星砂明細與冒險紀錄</summary>'+sums.map(([label,n])=>'<div class="earn"><span>'+label+'</span><b>+'+n+'</b></div>').join('')+
     '<p>保留擊倒進度 '+r.remainder+' / 5　·　餘額 '+save.bank+' 顆</p><p>這局救援 '+Number(r.rescued)+' 次　·　累計 '+r.rescues+' 次</p><p>選卡 '+stageAt+' 次　·　停留 '+pickTime.toFixed(1)+' 秒<br>選卡暫停的時間不計入戰鬥。</p></details>','result',false);
   $('highlight').textContent=highlight;paint($('resultpic'),heroSprite(t,0));tone(win?860:330,.21);$on('homebtn',camp);$on('retry',start);if(canNext)$on('nextStage',()=>{if(!P1Stages.unlocked(save,nextId))return;selectedStage=nextId;$('stageSelect').textContent=P1Stages.label(selectedStage);start()})

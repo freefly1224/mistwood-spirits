@@ -1,0 +1,3303 @@
+{
+ "schemaVersion": 1,
+ "contentVersion": "VS.CONTENT.1",
+ "revision": 1,
+ "status": "CANDIDATE",
+ "locale": "zh-Hant-TW",
+ "card": "171",
+ "tokens": {
+  "{playerName}": "自訂主角的名字",
+  "{titleName}": "稱號全名",
+  "{titleCall}": "別人嘴上叫的短稱"
+ },
+ "rules": {
+  "heroField": "ALL 或 HERO.*；不是 ALL 的句子只給那一位",
+  "effects": "REP 只給方向，不給數值；閾值另裁",
+  "retry": "retry=true 的選項留在同一節點，不前進",
+  "waitFor": "播到這一句就停，玩家做到才繼續；後面的句子都是做到以後才播",
+  "timing": "beats 播完才出 choices，再結算 effects；waitFor 的 activate 當場生效",
+  "join": "all＝前面的節點都完成才開",
+  "optional": "optional=true 的選項可做可不做，做完回到同一組選項"
+ },
+ "places": [
+  {
+   "id": "LOC.VS.CITY",
+   "displayName": "澄江城",
+   "legend": "L1 城鎮",
+   "seal": "澄江",
+   "line": "城牆老，茶新。先問價，再坐下。",
+   "source": "Gemini 圖例「澄江城」",
+   "placeholder": "VS 城區",
+   "newId": false
+  },
+  {
+   "id": "WP.VS.CITY.01",
+   "displayName": "澄江驛",
+   "legend": "L2 驛站",
+   "seal": "驛",
+   "line": "進城先看到它，出城最後看到它。",
+   "source": "新",
+   "placeholder": "VS 驛站 A",
+   "newId": false
+  },
+  {
+   "id": "LOC.VS.ROAD",
+   "displayName": "老纖道",
+   "legend": "路名，不設圖標",
+   "seal": "無",
+   "line": "拉船的人走出來的路，石頭上還有繩子的溝。",
+   "source": "新",
+   "placeholder": "VS 古道",
+   "newId": false
+  },
+  {
+   "id": "LOC.VS.TEA",
+   "displayName": "野江茶棚",
+   "legend": "L2 茶棚",
+   "seal": "茶",
+   "line": "兩條長凳，一口缸。",
+   "source": "Gemini 圖例原名",
+   "placeholder": "（新增，在老纖道上）",
+   "newId": true
+  },
+  {
+   "id": "LOC.VS.FERRY",
+   "displayName": "蘆渡",
+   "legend": "L2 渡口",
+   "seal": "渡",
+   "line": "蘆葦比馬背高，渡棚掛著三十雙舊草鞋。",
+   "source": "舊版第0城",
+   "placeholder": "VS 渡口",
+   "newId": false
+  },
+  {
+   "id": "WP.VS.FERRY.01",
+   "displayName": "蘆渡燈",
+   "legend": "L2 渡口（點亮態）",
+   "seal": "渡",
+   "line": "點起來，對岸會應一聲。",
+   "source": "新",
+   "placeholder": "VS 驛站 B",
+   "newId": false
+  },
+  {
+   "id": "LOC.VS.SHOAL",
+   "displayName": "白鷺灘",
+   "legend": "路名，不設圖標",
+   "seal": "無",
+   "line": "水低的時候，捲褲管就過得去。",
+   "source": "新",
+   "placeholder": "（新增，平水才通的近路）",
+   "newId": true
+  },
+  {
+   "id": "LOC.VS.HEIGHT",
+   "displayName": "望燈崖",
+   "legend": "路名；可放 L3 任務紙籤",
+   "seal": "無",
+   "line": "站上去，數得到天衡閘亮幾盞燈。",
+   "source": "新",
+   "placeholder": "VS 高處（規格 LOC.VS.HEIGHT）",
+   "newId": false
+  },
+  {
+   "id": "SURF.VS.RAISED.01",
+   "displayName": "舊堤墩",
+   "legend": "路名，不設圖標",
+   "seal": "無",
+   "line": "從前的堤只剩這一塊，孩子拿來比誰跳得遠。",
+   "source": "新",
+   "placeholder": "VS 高處平台",
+   "newId": false
+  },
+  {
+   "id": "LOC.VS.TEMPLE",
+   "displayName": "啞鐘寺",
+   "legend": "L2 山寺",
+   "seal": "寺",
+   "line": "有一口鐘，不會響。",
+   "source": "新",
+   "placeholder": "VS 山寺",
+   "newId": false
+  }
+ ],
+ "heroes": [
+  {
+   "id": "HERO.LU",
+   "role": "陸行舟",
+   "displayName": "陸行舟",
+   "intro": "二十六歲，押鏢為生。話少，規矩多。",
+   "source": "舊版 intro",
+   "motto": "鏢是死的，人是活的。先護人。"
+  },
+  {
+   "id": "HERO.SHEN",
+   "role": "沈照微",
+   "displayName": "沈照微",
+   "intro": "二十五歲，行醫六年。問得細，手很穩。",
+   "source": "舊版 intro",
+   "motto": "話會騙人，傷不會。"
+  },
+  {
+   "id": "HERO.CUSTOM",
+   "role": "自訂主角",
+   "displayName": "{playerName}",
+   "intro": "沒有名字以前，別人叫「客官」。名字自己寫。",
+   "source": "裁定第7條；稱呼是新的",
+   "motto": "先讓我把名字寫完。"
+  }
+ ],
+ "customOrigins": [
+  {
+   "id": "ORIGIN.VS.01",
+   "name": "船戶帶大",
+   "note": "水性好，認得繩結"
+  },
+  {
+   "id": "ORIGIN.VS.02",
+   "name": "藥鋪帶大",
+   "note": "認得藥味"
+  },
+  {
+   "id": "ORIGIN.VS.03",
+   "name": "鏢局帶大",
+   "note": "認得鏢旗"
+  },
+  {
+   "id": "ORIGIN.VS.04",
+   "name": "軍戶帶大",
+   "note": "認得號令"
+  }
+ ],
+ "npcs": [
+  {
+   "id": "NPC.VS.01",
+   "displayName": "喬三更",
+   "role": "澄江驛驛丞",
+   "locationId": "LOC.VS.CITY",
+   "source": "新",
+   "voice": "永遠剛睡醒。該記得的事，一件也沒有忘。",
+   "look": "男，五十多歲，外衣常常穿反"
+  },
+  {
+   "id": "NPC.VS.02",
+   "displayName": "羅宜秋",
+   "role": "蘆渡守燈人",
+   "locationId": "LOC.VS.FERRY",
+   "source": "舊版蘆渡居民",
+   "voice": "講話短。看燈看久了，看人也準。",
+   "look": "女，六十上下，腳不方便"
+  },
+  {
+   "id": "NPC.VS.03",
+   "displayName": "許平",
+   "role": "野江茶棚賣茶人",
+   "locationId": "LOC.VS.TEA",
+   "source": "舊版蘆渡居民，茶棚搬到路邊",
+   "voice": "茶錢永遠算別人的。",
+   "look": "男，四十多歲"
+  },
+  {
+   "id": "NPC.VS.04",
+   "displayName": "方汀蘭",
+   "role": "蘆渡擺渡人",
+   "locationId": "LOC.VS.FERRY",
+   "source": "舊版蘆渡居民，可結緣",
+   "voice": "上船先說一件快樂的事。",
+   "look": "女，二十六歲"
+  },
+  {
+   "id": "NPC.VS.05",
+   "displayName": "梅素",
+   "role": "蘆渡絞纜工",
+   "locationId": "LOC.VS.FERRY",
+   "source": "舊版蘆渡居民",
+   "voice": "手比嘴快。",
+   "look": "女，三十歲上下"
+  },
+  {
+   "id": "NPC.VS.06",
+   "displayName": "聽缺和尚",
+   "role": "啞鐘寺僧人",
+   "locationId": "LOC.VS.TEMPLE",
+   "source": "新",
+   "voice": "替一口不會響的鐘，每天擦灰。",
+   "look": "男，年紀看不出來"
+  },
+  {
+   "id": "NPC.VS.07",
+   "displayName": "路大同",
+   "role": "巡丁",
+   "locationId": "LOC.VS.CITY",
+   "source": "舊版石橋集居民",
+   "voice": "只管半座橋，這幾天借來管城門。",
+   "look": "男，四十歲上下"
+  },
+  {
+   "id": "NPC.VS.08",
+   "displayName": "田小五",
+   "role": "拾螺童",
+   "locationId": "LOC.VS.FERRY",
+   "source": "舊版蘆渡居民",
+   "voice": "替人取名字，不收錢。",
+   "look": "男孩，八、九歲"
+  },
+  {
+   "id": "NPC.VS.09",
+   "displayName": "梁彪",
+   "role": "腳夫",
+   "locationId": "LOC.VS.TEA",
+   "source": "舊版蘆渡居民",
+   "voice": "力氣大，話少，不識字。",
+   "look": "男，三十多歲"
+  }
+ ],
+ "enemies": [
+  {
+   "id": "ENM.VS.MELEE.01",
+   "displayName": "剪燈客",
+   "archetype": "敵型一・近戰刀客",
+   "origin": "從前替酒樓剪燈花。後來有人出價，叫他剪到一盞不剩。",
+   "weapon": "刀",
+   "locationId": "LOC.VS.ROAD",
+   "barks": {
+    "spot": "那個罩子裡面，亮亮的是什麼？",
+    "windup": "讓開！",
+    "hit": "叫你讓開了。",
+    "lose": "不剪了，不剪了！",
+    "reset": "今天生意不好。"
+   }
+  },
+  {
+   "id": "ENM.VS.GUARD.01",
+   "displayName": "欠餉兵",
+   "archetype": "敵型二・持盾格擋手",
+   "origin": "餉簿上寫他領了三年。他一文也沒有看到。",
+   "weapon": "鐵骨朵、圓盾",
+   "locationId": "LOC.VS.TEMPLE",
+   "barks": {
+    "spot": "餉簿上寫我領了。你看我像嗎？",
+    "windup": "看盾！",
+    "hit": "這一下算利息。",
+    "lose": "不打了。盾是他們唯一發過的東西。",
+    "reset": "站累了，輪到你站。"
+   }
+  },
+  {
+   "id": "ENM.VS.RANGED.01",
+   "displayName": "射燈手",
+   "archetype": "敵型三・遠程弓手",
+   "origin": "原本獵雁。雁不來了，改射燈。",
+   "weapon": "獵弓",
+   "locationId": "LOC.VS.TEMPLE",
+   "barks": {
+    "spot": "站開一點，我射的是燈。",
+    "windup": "別動。",
+    "hit": "叫你站開了。",
+    "lose": "弓給你，別折。我還要獵雁。",
+    "reset": "風不對，等一下。"
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "ITEM.VS.EMBER.01",
+   "displayName": "借來的火",
+   "kind": "鏢物",
+   "desc": "澄江驛燈上分出來的一點火，裝在罩子裡。別掀。",
+   "foundAt": "LOC.VS.CITY"
+  },
+  {
+   "id": "ITEM.VS.REGISTER.01",
+   "displayName": "名冊",
+   "kind": "招牌系統",
+   "desc": "一本空簿子。燈照活的人，簿子記不在的人。",
+   "foundAt": "LOC.VS.CITY"
+  },
+  {
+   "id": "ITEM.VS.NOODLE.01",
+   "displayName": "加蛋的麵",
+   "kind": "吃食，回氣血",
+   "desc": "喬三更付的鏢銀。蛋是他自己加的，不要講出去。",
+   "foundAt": "LOC.VS.CITY"
+  },
+  {
+   "id": "ITEM.VS.EARMUFF.01",
+   "displayName": "舊護耳",
+   "kind": "頭部配件",
+   "desc": "留在望燈崖頂上。有人在這裡聽了很久的水。",
+   "foundAt": "LOC.VS.HEIGHT"
+  },
+  {
+   "id": "ITEM.VS.RELIC.01",
+   "displayName": "斷纜",
+   "kind": "有主之器・短刀",
+   "desc": "刀口只鈍了一處，是濕繩子磨的。柄上兩個字：阿穩。",
+   "foundAt": "LOC.VS.TEMPLE"
+  }
+ ],
+ "evidence": [
+  {
+   "id": "EVID.VS.WAX.01",
+   "displayName": "紅蠟封的工錢",
+   "desc": "剪燈客身上的小紙包，封口一點紅蠟，沒有蓋印。",
+   "sourceId": "ENM.VS.MELEE.01",
+   "questId": "QST.VS.001"
+  },
+  {
+   "id": "EVID.VS.KNIFE.01",
+   "displayName": "柄上的「阿穩」",
+   "desc": "刻得深，只有名，沒有姓。",
+   "sourceId": "ITEM.VS.RELIC.01",
+   "questId": "QST.VS.002"
+  },
+  {
+   "id": "EVID.VS.SHOES.01",
+   "displayName": "第十七雙草鞋",
+   "desc": "左腳磨得比右腳多。鞋底刻著「穩」。",
+   "sourceId": "LOC.VS.FERRY",
+   "questId": "QST.VS.002"
+  },
+  {
+   "id": "EVID.VS.DONOR.01",
+   "displayName": "啞鐘寺的捐簿",
+   "desc": "「舊渡纜工石阿穩，捐新纜一條。」十一年前寫的。",
+   "sourceId": "LOC.VS.TEMPLE",
+   "questId": "QST.VS.002"
+  },
+  {
+   "id": "EVID.VS.LOOK.01",
+   "displayName": "望",
+   "desc": "眼睛紅，睜不開。指縫裡一層白粉。",
+   "sourceId": "NPC.VS.09",
+   "questId": "QST.VS.004"
+  },
+  {
+   "id": "EVID.VS.SMELL.01",
+   "displayName": "聞",
+   "desc": "衣服上都是酒味，嘴裡沒有。",
+   "sourceId": "NPC.VS.09",
+   "questId": "QST.VS.004"
+  },
+  {
+   "id": "EVID.VS.ASK.01",
+   "displayName": "問",
+   "desc": "他說昨夜搬米。米燙手。",
+   "sourceId": "NPC.VS.09",
+   "questId": "QST.VS.004"
+  },
+  {
+   "id": "EVID.VS.PULSE.01",
+   "displayName": "切",
+   "desc": "脈快，可是穩。手抖是因為痛。",
+   "sourceId": "NPC.VS.09",
+   "questId": "QST.VS.004"
+  },
+  {
+   "id": "EVID.VS.WAX.02",
+   "displayName": "另一包紅蠟工錢",
+   "desc": "梁彪的工錢，封口和剪燈客那包一樣。",
+   "sourceId": "NPC.VS.09",
+   "questId": "QST.VS.004"
+  }
+ ],
+ "names": [
+  {
+   "id": "NAME.VS.001",
+   "displayName": "石阿穩",
+   "trade": "舊渡纜工",
+   "entry": "石阿穩。舊渡纜工。水來那夜，他砍斷九條纜，九條船走了。",
+   "evidenceIds": [
+    "EVID.VS.KNIFE.01",
+    "EVID.VS.SHOES.01",
+    "EVID.VS.DONOR.01"
+   ],
+   "kinNpcId": "NPC.VS.05",
+   "wrongGuess": "簿子不收猜的。"
+  }
+ ],
+ "quests": [
+  {
+   "id": "QST.VS.001",
+   "title": "把火送到蘆渡",
+   "slip": "託鏢",
+   "cord": "朱砂紅繩・主線",
+   "heroes": "ALL",
+   "startNode": "NODE.VS.001.START",
+   "prerequisiteIds": [],
+   "note": ""
+  },
+  {
+   "id": "QST.VS.002",
+   "title": "柄上的兩個字",
+   "slip": "名冊",
+   "cord": "朱砂紅繩・主線",
+   "heroes": "ALL",
+   "startNode": "NODE.VS.002.START",
+   "prerequisiteIds": [
+    "QST.VS.001"
+   ],
+   "note": ""
+  },
+  {
+   "id": "QST.VS.003",
+   "title": "燈是誰點的",
+   "slip": "兩本帳",
+   "cord": "黛青細繩・支線",
+   "heroes": "ALL",
+   "startNode": "NODE.VS.003.START",
+   "prerequisiteIds": [
+    "QST.VS.001"
+   ],
+   "note": ""
+  },
+  {
+   "id": "QST.VS.004",
+   "title": "他沒有喝酒",
+   "slip": "問診斷案",
+   "cord": "黛青細繩・支線",
+   "heroes": "HERO.SHEN",
+   "startNode": "NODE.VS.004.START",
+   "prerequisiteIds": [
+    "QST.VS.001"
+   ],
+   "note": "只有沈照微可以操作。玩另外兩位，在茶棚只看到下面的擦身場面，不佔任務欄。"
+  },
+  {
+   "id": "QST.VS.005",
+   "title": "水要漲了",
+   "slip": "水位",
+   "cord": "朱砂紅繩・主線",
+   "heroes": "ALL",
+   "startNode": "NODE.VS.005.START",
+   "prerequisiteIds": [
+    "QST.VS.002"
+   ],
+   "note": ""
+  }
+ ],
+ "nodes": [
+  {
+   "id": "NODE.VS.001.START",
+   "questId": "QST.VS.001",
+   "title": "驛簿上寫名字",
+   "locationId": "LOC.VS.CITY",
+   "minutes": "0–1",
+   "goal": "和喬三更說話，登名",
+   "heroes": "ALL",
+   "evidenceIds": [],
+   "join": "any",
+   "nextIds": [
+    "NODE.VS.001.CARGO"
+   ],
+   "beats": [
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "天還沒有亮。澄江驛的燈，是滅的。",
+     "id": "TXT.VS.001.START.01"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.01",
+     "hero": "ALL",
+     "text": "誰啊？等一下，我先把眼睛睜開。",
+     "id": "TXT.VS.001.START.02"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.01",
+     "hero": "ALL",
+     "text": "住店的報名字，看病的裡面坐。",
+     "id": "TXT.VS.001.START.03"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "HERO.LU",
+     "text": "陸行舟，押鏢的。",
+     "id": "TXT.VS.001.START.04"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.01",
+     "hero": "HERO.LU",
+     "text": "陸。好，這個字我會。",
+     "id": "TXT.VS.001.START.05"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "HERO.SHEN",
+     "text": "沈照微，行醫。",
+     "id": "TXT.VS.001.START.06"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.01",
+     "hero": "HERO.SHEN",
+     "text": "大夫？我這個腰……算了，先寫名字。",
+     "id": "TXT.VS.001.START.07"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.01",
+     "hero": "HERO.CUSTOM",
+     "text": "客官，你叫什麼？",
+     "id": "TXT.VS.001.START.08"
+    },
+    {
+     "type": "system",
+     "hero": "HERO.CUSTOM",
+     "text": "請寫下你的名字。這個名字會記在驛簿上。",
+     "waitFor": "nameEntered",
+     "id": "TXT.VS.001.START.09"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.01",
+     "hero": "HERO.CUSTOM",
+     "text": "自己寫的，寫壞了不能賴我。",
+     "id": "TXT.VS.001.START.10"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.01",
+     "hero": "ALL",
+     "text": "一個名字，佔一格，不收錢。",
+     "id": "TXT.VS.001.START.11"
+    }
+   ],
+   "prompt": null,
+   "choices": [],
+   "effects": [
+    {
+     "op": "setFlag",
+     "key": "registered",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": "NODE.VS.001.CARGO",
+   "questId": "QST.VS.001",
+   "title": "一盞火，一本簿子",
+   "locationId": "LOC.VS.CITY",
+   "minutes": "1–3",
+   "goal": "點亮澄江驛，接下這趟鏢",
+   "heroes": "ALL",
+   "evidenceIds": [],
+   "join": "any",
+   "nextIds": [
+    "NODE.VS.001.ROAD"
+   ],
+   "beats": [
+    {
+     "type": "say",
+     "speaker": "NPC.VS.01",
+     "hero": "ALL",
+     "text": "昨天夜裡，兩盞燈給人剪了芯。",
+     "id": "TXT.VS.001.CARGO.01"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.01",
+     "hero": "ALL",
+     "text": "一盞我的，一盞蘆渡的。",
+     "id": "TXT.VS.001.CARGO.02"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.01",
+     "hero": "ALL",
+     "text": "我這盞好辦。你手長，幫我點。",
+     "id": "TXT.VS.001.CARGO.03"
+    },
+    {
+     "type": "system",
+     "hero": "ALL",
+     "text": "走到燈下，點亮澄江驛。",
+     "waitFor": "activate WP.VS.CITY.01",
+     "id": "TXT.VS.001.CARGO.04"
+    },
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "火苗跳了兩下，站住了。",
+     "id": "TXT.VS.001.CARGO.05"
+    },
+    {
+     "type": "system",
+     "hero": "ALL",
+     "text": "渡火・澄江驛",
+     "id": "TXT.VS.001.CARGO.06"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.01",
+     "hero": "ALL",
+     "text": "蘆渡那盞，要從這裡借火過去。",
+     "id": "TXT.VS.001.CARGO.07"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.01",
+     "hero": "ALL",
+     "text": "鏢物兩件：一盞火，一本簿子。",
+     "id": "TXT.VS.001.CARGO.08"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.01",
+     "hero": "ALL",
+     "text": "火在罩子裡。別掀，一掀就滅。",
+     "id": "TXT.VS.001.CARGO.09"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "HERO.LU",
+     "text": "收件人是誰？",
+     "id": "TXT.VS.001.CARGO.10"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "HERO.SHEN",
+     "text": "收件人是誰？",
+     "id": "TXT.VS.001.CARGO.11"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "HERO.CUSTOM",
+     "text": "送去給誰？",
+     "id": "TXT.VS.001.CARGO.12"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.01",
+     "hero": "ALL",
+     "text": "羅宜秋，守燈的。當面畫押。",
+     "id": "TXT.VS.001.CARGO.13"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "HERO.LU",
+     "text": "鏢局也是這個規矩。",
+     "id": "TXT.VS.001.CARGO.14"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.01",
+     "hero": "HERO.LU",
+     "text": "那你比我懂。",
+     "id": "TXT.VS.001.CARGO.15"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "HERO.SHEN",
+     "text": "我順路，蘆渡有人等我換藥。",
+     "id": "TXT.VS.001.CARGO.16"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "HERO.CUSTOM",
+     "text": "我送。",
+     "id": "TXT.VS.001.CARGO.17"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.01",
+     "hero": "HERO.CUSTOM",
+     "text": "你連價錢都沒有問。",
+     "id": "TXT.VS.001.CARGO.18"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.01",
+     "hero": "ALL",
+     "text": "鏢銀是一碗麵，送到再吃。",
+     "id": "TXT.VS.001.CARGO.19"
+    }
+   ],
+   "prompt": "點亮的驛站和渡口，可以互相往來。",
+   "choices": [
+    {
+     "label": "掀開罩子，看一眼",
+     "beats": [
+      {
+       "type": "narr",
+       "hero": "ALL",
+       "text": "火縮了一下，又慢慢站起來。",
+       "id": "TXT.VS.001.CARGO.PEEK.01"
+      },
+      {
+       "type": "say",
+       "speaker": "NPC.VS.01",
+       "hero": "ALL",
+       "text": "我才剛講完！",
+       "id": "TXT.VS.001.CARGO.PEEK.02"
+      }
+     ],
+     "effects": [
+      {
+       "op": "setFlag",
+       "key": "peeked",
+       "value": true
+      }
+     ],
+     "optional": true,
+     "id": "CHO.VS.001.CARGO.PEEK"
+    },
+    {
+     "label": "提起燈罩就走",
+     "beats": [
+      {
+       "type": "say",
+       "speaker": "NPC.VS.01",
+       "hero": "ALL",
+       "text": "慢慢走。用跑的也會滅。",
+       "id": "TXT.VS.001.CARGO.GO.01"
+      }
+     ],
+     "effects": [],
+     "id": "CHO.VS.001.CARGO.GO"
+    }
+   ],
+   "effects": [
+    {
+     "op": "activate",
+     "ref": "WP.VS.CITY.01"
+    },
+    {
+     "op": "giveItem",
+     "ref": "ITEM.VS.EMBER.01"
+    },
+    {
+     "op": "giveItem",
+     "ref": "ITEM.VS.REGISTER.01"
+    }
+   ]
+  },
+  {
+   "id": "NODE.VS.001.ROAD",
+   "questId": "QST.VS.001",
+   "title": "老纖道",
+   "locationId": "LOC.VS.ROAD",
+   "minutes": "3–5",
+   "goal": "沿老纖道往蘆渡走",
+   "heroes": "ALL",
+   "evidenceIds": [
+    "EVID.VS.WAX.01"
+   ],
+   "join": "any",
+   "nextIds": [
+    "NODE.VS.001.TEA"
+   ],
+   "beats": [
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "出城就是老纖道。石頭上，都是繩子磨的溝。",
+     "id": "TXT.VS.001.ROAD.01"
+    },
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "路邊丟著一只木箱，封條寫「燈油」。",
+     "id": "TXT.VS.001.ROAD.02"
+    },
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "掂一掂，是空的。",
+     "id": "TXT.VS.001.ROAD.03"
+    },
+    {
+     "type": "say",
+     "speaker": "ENM.VS.MELEE.01",
+     "hero": "ALL",
+     "text": "那個罩子裡面，亮亮的是什麼？",
+     "id": "TXT.VS.001.ROAD.04"
+    },
+    {
+     "type": "say",
+     "speaker": "ENM.VS.MELEE.01",
+     "hero": "ALL",
+     "text": "剪一盞，五文。你放著就好。",
+     "id": "TXT.VS.001.ROAD.05"
+    },
+    {
+     "type": "system",
+     "hero": "ALL",
+     "text": "他把刀舉過頭，就往旁邊閃。刀砍空了，換你。",
+     "waitFor": "win ENC.VS.ROAD.01",
+     "id": "TXT.VS.001.ROAD.06"
+    },
+    {
+     "type": "say",
+     "speaker": "ENM.VS.MELEE.01",
+     "hero": "ALL",
+     "text": "不剪了，不剪了！",
+     "id": "TXT.VS.001.ROAD.07"
+    },
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "他跑得很快，掉了一包工錢。封口一點紅蠟。",
+     "id": "TXT.VS.001.ROAD.08"
+    }
+   ],
+   "prompt": null,
+   "choices": [],
+   "effects": [
+    {
+     "op": "encounter",
+     "ref": "ENC.VS.ROAD.01"
+    },
+    {
+     "op": "gain",
+     "ref": "EVID.VS.WAX.01"
+    }
+   ]
+  },
+  {
+   "id": "NODE.VS.001.TEA",
+   "questId": "QST.VS.001",
+   "title": "野江茶棚",
+   "locationId": "LOC.VS.TEA",
+   "minutes": "5–6",
+   "goal": "在茶棚歇腳，聽許平說話",
+   "heroes": "ALL",
+   "evidenceIds": [],
+   "join": "any",
+   "nextIds": [
+    "NODE.VS.001.FERRY"
+   ],
+   "beats": [
+    {
+     "type": "say",
+     "speaker": "NPC.VS.03",
+     "hero": "ALL",
+     "text": "坐。茶錢算船家的。",
+     "id": "TXT.VS.001.TEA.01"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "ALL",
+     "text": "船家怎麼說？",
+     "id": "TXT.VS.001.TEA.02"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.03",
+     "hero": "ALL",
+     "text": "船家說算你的。",
+     "id": "TXT.VS.001.TEA.03"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.03",
+     "hero": "ALL",
+     "text": "昨天夜裡，有人往蘆渡去。",
+     "id": "TXT.VS.001.TEA.04"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.03",
+     "hero": "ALL",
+     "text": "肩膀上扛的，不是槳。",
+     "id": "TXT.VS.001.TEA.05"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.03",
+     "hero": "ALL",
+     "text": "你那盞火，離我的酒缸遠一點。",
+     "id": "TXT.VS.001.TEA.06"
+    },
+    {
+     "type": "system",
+     "hero": "ALL",
+     "text": "茶棚可以回氣血、聽消息、存檔。",
+     "id": "TXT.VS.001.TEA.07"
+    }
+   ],
+   "prompt": null,
+   "choices": [],
+   "effects": []
+  },
+  {
+   "id": "NODE.VS.001.FERRY",
+   "questId": "QST.VS.001",
+   "title": "渡口點燈",
+   "locationId": "LOC.VS.FERRY",
+   "minutes": "6–8",
+   "goal": "把火交給羅宜秋，點亮蘆渡",
+   "heroes": "ALL",
+   "evidenceIds": [],
+   "join": "any",
+   "nextIds": [
+    "NODE.VS.001.RECEIPT"
+   ],
+   "beats": [
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "渡口是黑的。有個人坐在燈下，好像燈還亮著。",
+     "id": "TXT.VS.001.FERRY.01"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.02",
+     "hero": "ALL",
+     "text": "你從老纖道過來，我就看到了。",
+     "id": "TXT.VS.001.FERRY.02"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.02",
+     "hero": "ALL",
+     "text": "今天手上有火的，只有你一個。",
+     "id": "TXT.VS.001.FERRY.03"
+    },
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "她在鏢單上畫押：收到一盞火，沒有滅。",
+     "id": "TXT.VS.001.FERRY.04"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.02",
+     "hero": "ALL",
+     "text": "你來點。送火的人點，燈才認得你。",
+     "id": "TXT.VS.001.FERRY.05"
+    },
+    {
+     "type": "system",
+     "hero": "ALL",
+     "text": "走到燈下，點亮蘆渡。",
+     "waitFor": "activate WP.VS.FERRY.01",
+     "id": "TXT.VS.001.FERRY.06"
+    },
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "火一碰到芯，整個江面亮起來一截。",
+     "id": "TXT.VS.001.FERRY.07"
+    },
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "對岸有人喊了一聲。過一會兒，又一聲。",
+     "id": "TXT.VS.001.FERRY.08"
+    },
+    {
+     "type": "system",
+     "hero": "ALL",
+     "text": "渡火・蘆渡",
+     "id": "TXT.VS.001.FERRY.09"
+    },
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "宣紙上慢慢浮出兩個字：蘆渡。",
+     "id": "TXT.VS.001.FERRY.10"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.02",
+     "hero": "ALL",
+     "text": "點過的燈，會記得你。",
+     "id": "TXT.VS.001.FERRY.11"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.02",
+     "hero": "ALL",
+     "text": "站到燈底下，想去哪一盞，就去哪一盞。",
+     "id": "TXT.VS.001.FERRY.12"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.02",
+     "hero": "ALL",
+     "text": "簿子你留著。是空的，會慢慢滿。",
+     "id": "TXT.VS.001.FERRY.13"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.02",
+     "hero": "ALL",
+     "text": "燈照活的人，簿子記不在的人。",
+     "id": "TXT.VS.001.FERRY.14"
+    }
+   ],
+   "prompt": "沒點過的燈去不了，打到一半也走不了。",
+   "choices": [],
+   "effects": [
+    {
+     "op": "activate",
+     "ref": "WP.VS.FERRY.01"
+    },
+    {
+     "op": "takeItem",
+     "ref": "ITEM.VS.EMBER.01"
+    },
+    {
+     "op": "unlock",
+     "ref": "ITEM.VS.REGISTER.01"
+    }
+   ]
+  },
+  {
+   "id": "NODE.VS.001.RECEIPT",
+   "questId": "QST.VS.001",
+   "title": "回執要當面送",
+   "locationId": "LOC.VS.CITY",
+   "minutes": "8–9",
+   "goal": "從蘆渡燈回澄江驛，交回執",
+   "heroes": "ALL",
+   "evidenceIds": [],
+   "join": "any",
+   "nextIds": [
+    "NODE.VS.001.LOOKOUT"
+   ],
+   "beats": [
+    {
+     "type": "say",
+     "speaker": "NPC.VS.02",
+     "hero": "ALL",
+     "text": "回執拿回去給老喬。當面。",
+     "id": "TXT.VS.001.RECEIPT.01"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "ALL",
+     "text": "再走一趟？",
+     "id": "TXT.VS.001.RECEIPT.02"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.02",
+     "hero": "ALL",
+     "text": "你剛剛點的是什麼？",
+     "id": "TXT.VS.001.RECEIPT.03"
+    },
+    {
+     "type": "system",
+     "hero": "ALL",
+     "text": "打開宣紙圖，選澄江驛。",
+     "waitFor": "arrive WP.VS.CITY.01",
+     "id": "TXT.VS.001.RECEIPT.04"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.01",
+     "hero": "ALL",
+     "text": "這麼快？你用飛的？",
+     "id": "TXT.VS.001.RECEIPT.05"
+    },
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "他看了很久，把回執貼在牆上，貼歪了。",
+     "id": "TXT.VS.001.RECEIPT.06"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.01",
+     "hero": "ALL",
+     "text": "麵在桌上。蛋是我自己加的。",
+     "id": "TXT.VS.001.RECEIPT.07"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.01",
+     "hero": "ALL",
+     "text": "不要講出去。",
+     "id": "TXT.VS.001.RECEIPT.08"
+    }
+   ],
+   "prompt": null,
+   "choices": [],
+   "effects": [
+    {
+     "op": "giveItem",
+     "ref": "ITEM.VS.NOODLE.01"
+    }
+   ]
+  },
+  {
+   "id": "NODE.VS.001.LOOKOUT",
+   "questId": "QST.VS.001",
+   "title": "替她數燈",
+   "locationId": "LOC.VS.HEIGHT",
+   "minutes": "9–12",
+   "goal": "上望燈崖，數天衡閘上的燈",
+   "heroes": "ALL",
+   "evidenceIds": [],
+   "join": "any",
+   "nextIds": [
+    "NODE.VS.001.TEMPLE"
+   ],
+   "beats": [
+    {
+     "type": "say",
+     "speaker": "NPC.VS.02",
+     "hero": "ALL",
+     "text": "你腳好，替我上望燈崖。",
+     "id": "TXT.VS.001.LOOKOUT.01"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.02",
+     "hero": "ALL",
+     "text": "數一數，閘上亮幾盞。",
+     "id": "TXT.VS.001.LOOKOUT.02"
+    },
+    {
+     "type": "system",
+     "hero": "ALL",
+     "text": "腳邊有青圈的地方，跳得過去。",
+     "waitFor": "arrive LOC.VS.HEIGHT",
+     "id": "TXT.VS.001.LOOKOUT.03"
+    },
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "風很大。整條江在下面轉一個彎。",
+     "id": "TXT.VS.001.LOOKOUT.04"
+    },
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "天衡閘很遠，小小一排，像牙齒。",
+     "id": "TXT.VS.001.LOOKOUT.05"
+    },
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "上面有一盞燈，紅的。",
+     "id": "TXT.VS.001.LOOKOUT.06"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "HERO.LU",
+     "text": "一盞。",
+     "id": "TXT.VS.001.LOOKOUT.07"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "HERO.SHEN",
+     "text": "一盞。紅的。",
+     "id": "TXT.VS.001.LOOKOUT.08"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "HERO.CUSTOM",
+     "text": "……就一盞。",
+     "id": "TXT.VS.001.LOOKOUT.09"
+    },
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "崖頂的石頭上，有人留了一副舊護耳。",
+     "id": "TXT.VS.001.LOOKOUT.10"
+    }
+   ],
+   "prompt": null,
+   "choices": [],
+   "effects": [
+    {
+     "op": "setFlag",
+     "key": "sluiceLampCount",
+     "value": 1
+    },
+    {
+     "op": "giveItem",
+     "ref": "ITEM.VS.EARMUFF.01"
+    }
+   ]
+  },
+  {
+   "id": "NODE.VS.001.TEMPLE",
+   "questId": "QST.VS.001",
+   "title": "啞鐘寺",
+   "locationId": "LOC.VS.TEMPLE",
+   "minutes": "12–16",
+   "goal": "趕走寺裡滅燈的人",
+   "heroes": "ALL",
+   "evidenceIds": [],
+   "join": "any",
+   "nextIds": [
+    "NODE.VS.001.END"
+   ],
+   "beats": [
+    {
+     "type": "say",
+     "speaker": "NPC.VS.06",
+     "hero": "ALL",
+     "text": "施主，小聲一點。",
+     "id": "TXT.VS.001.TEMPLE.01"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.06",
+     "hero": "ALL",
+     "text": "鐘不會響，我怕它難過。",
+     "id": "TXT.VS.001.TEMPLE.02"
+    },
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "殿裡有人搬梯子，要拆長明燈。",
+     "id": "TXT.VS.001.TEMPLE.03"
+    },
+    {
+     "type": "say",
+     "speaker": "ENM.VS.GUARD.01",
+     "hero": "ALL",
+     "text": "餉簿上寫我領了。你看我像嗎？",
+     "id": "TXT.VS.001.TEMPLE.04"
+    },
+    {
+     "type": "system",
+     "hero": "ALL",
+     "text": "他把手往後拉的時候，擋。擋得準，他自己會晃。",
+     "id": "TXT.VS.001.TEMPLE.05"
+    },
+    {
+     "type": "say",
+     "speaker": "ENM.VS.RANGED.01",
+     "hero": "ALL",
+     "text": "站開一點，我射的是燈。",
+     "id": "TXT.VS.001.TEMPLE.06"
+    },
+    {
+     "type": "system",
+     "hero": "ALL",
+     "text": "弓拉滿才會放。放之前，走開。",
+     "waitFor": "win ENC.VS.TEMPLE.01",
+     "id": "TXT.VS.001.TEMPLE.07"
+    },
+    {
+     "type": "say",
+     "speaker": "ENM.VS.RANGED.01",
+     "hero": "ALL",
+     "text": "弓給你，別折。我還要獵雁。",
+     "id": "TXT.VS.001.TEMPLE.08"
+    },
+    {
+     "type": "say",
+     "speaker": "ENM.VS.GUARD.01",
+     "hero": "ALL",
+     "text": "不打了。盾是他們唯一發過的東西。",
+     "id": "TXT.VS.001.TEMPLE.09"
+    },
+    {
+     "type": "say",
+     "speaker": "ENM.VS.GUARD.01",
+     "hero": "ALL",
+     "text": "這把也拿去。舊渡底下撈的。",
+     "id": "TXT.VS.001.TEMPLE.10"
+    },
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "一把短刀。柄上刻了兩個字。",
+     "id": "TXT.VS.001.TEMPLE.11"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "ALL",
+     "text": "這口鐘，怎麼沒有鐘舌？",
+     "id": "TXT.VS.001.TEMPLE.12"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.06",
+     "hero": "ALL",
+     "text": "水退了，從舊渡撈上來的。",
+     "id": "TXT.VS.001.TEMPLE.13"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.06",
+     "hero": "ALL",
+     "text": "來的時候，就沒有舌頭。",
+     "id": "TXT.VS.001.TEMPLE.14"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "ALL",
+     "text": "誰拿走的？",
+     "id": "TXT.VS.001.TEMPLE.15"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.06",
+     "hero": "ALL",
+     "text": "它不會講。",
+     "id": "TXT.VS.001.TEMPLE.16"
+    }
+   ],
+   "prompt": null,
+   "choices": [],
+   "effects": [
+    {
+     "op": "encounter",
+     "ref": "ENC.VS.TEMPLE.01"
+    },
+    {
+     "op": "giveItem",
+     "ref": "ITEM.VS.RELIC.01"
+    }
+   ]
+  },
+  {
+   "id": "NODE.VS.001.END",
+   "questId": "QST.VS.001",
+   "title": "燈都還亮著",
+   "locationId": "LOC.VS.TEMPLE",
+   "minutes": "16",
+   "goal": "離開啞鐘寺",
+   "heroes": "ALL",
+   "evidenceIds": [],
+   "join": "any",
+   "nextIds": [],
+   "beats": [
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "長明燈晃了一下，沒有滅。",
+     "id": "TXT.VS.001.END.01"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.06",
+     "hero": "ALL",
+     "text": "慢走。門檻高，抬一下腳。",
+     "id": "TXT.VS.001.END.02"
+    }
+   ],
+   "prompt": null,
+   "choices": [],
+   "effects": [
+    {
+     "op": "questDone",
+     "ref": "QST.VS.001"
+    }
+   ]
+  },
+  {
+   "id": "NODE.VS.002.START",
+   "questId": "QST.VS.002",
+   "title": "阿穩",
+   "locationId": "LOC.VS.TEMPLE",
+   "minutes": "16",
+   "goal": "看刀柄，把名字記下來",
+   "heroes": "ALL",
+   "evidenceIds": [
+    "EVID.VS.KNIFE.01"
+   ],
+   "join": "any",
+   "nextIds": [
+    "NODE.VS.002.SHOES",
+    "NODE.VS.002.DONOR"
+   ],
+   "beats": [
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "柄上刻著：阿穩。有名，沒有姓。",
+     "id": "TXT.VS.002.START.01"
+    },
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "刀口只鈍了一處，別的地方都還很利。",
+     "id": "TXT.VS.002.START.02"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "HERO.LU",
+     "text": "不是拿來砍人的。",
+     "id": "TXT.VS.002.START.03"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "HERO.SHEN",
+     "text": "這一處，是繩子磨的。",
+     "id": "TXT.VS.002.START.04"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "HERO.CUSTOM",
+     "text": "阿穩，你是誰？",
+     "id": "TXT.VS.002.START.05"
+    }
+   ],
+   "prompt": null,
+   "choices": [],
+   "effects": [
+    {
+     "op": "gain",
+     "ref": "EVID.VS.KNIFE.01"
+    }
+   ]
+  },
+  {
+   "id": "NODE.VS.002.SHOES",
+   "questId": "QST.VS.002",
+   "title": "三十雙草鞋",
+   "locationId": "LOC.VS.FERRY",
+   "minutes": "16",
+   "goal": "查看渡棚裡的草鞋",
+   "heroes": "ALL",
+   "evidenceIds": [
+    "EVID.VS.SHOES.01"
+   ],
+   "join": "any",
+   "nextIds": [
+    "NODE.VS.002.NAME"
+   ],
+   "beats": [
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "渡棚掛著三十雙舊草鞋。每一雙，鞋底都有字。",
+     "id": "TXT.VS.002.SHOES.01"
+    },
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "第十七雙，左腳磨得多。",
+     "id": "TXT.VS.002.SHOES.02"
+    },
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "翻過來，是一個「穩」。",
+     "id": "TXT.VS.002.SHOES.03"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.04",
+     "hero": "ALL",
+     "text": "都有人要回來拿的。看完要掛回去。",
+     "id": "TXT.VS.002.SHOES.04"
+    }
+   ],
+   "prompt": null,
+   "choices": [],
+   "effects": [
+    {
+     "op": "gain",
+     "ref": "EVID.VS.SHOES.01"
+    }
+   ]
+  },
+  {
+   "id": "NODE.VS.002.DONOR",
+   "questId": "QST.VS.002",
+   "title": "捐簿",
+   "locationId": "LOC.VS.TEMPLE",
+   "minutes": "16",
+   "goal": "請聽缺和尚翻捐簿",
+   "heroes": "ALL",
+   "evidenceIds": [
+    "EVID.VS.DONOR.01"
+   ],
+   "join": "any",
+   "nextIds": [
+    "NODE.VS.002.NAME"
+   ],
+   "beats": [
+    {
+     "type": "say",
+     "speaker": "NPC.VS.06",
+     "hero": "ALL",
+     "text": "捐過東西的，這裡都有。",
+     "id": "TXT.VS.002.DONOR.01"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.06",
+     "hero": "ALL",
+     "text": "捐一根蔥的也有。",
+     "id": "TXT.VS.002.DONOR.02"
+    },
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "十一年前那一頁：舊渡纜工石阿穩，捐新纜一條。",
+     "id": "TXT.VS.002.DONOR.03"
+    }
+   ],
+   "prompt": null,
+   "choices": [],
+   "effects": [
+    {
+     "op": "gain",
+     "ref": "EVID.VS.DONOR.01"
+    }
+   ]
+  },
+  {
+   "id": "NODE.VS.002.NAME",
+   "questId": "QST.VS.002",
+   "title": "寫進名冊",
+   "locationId": "LOC.VS.FERRY",
+   "minutes": "16–17",
+   "goal": "三樣都看過，在名冊上寫下他是誰",
+   "heroes": "ALL",
+   "evidenceIds": [
+    "EVID.VS.KNIFE.01",
+    "EVID.VS.SHOES.01",
+    "EVID.VS.DONOR.01"
+   ],
+   "join": "all",
+   "nextIds": [
+    "NODE.VS.002.END"
+   ],
+   "beats": [
+    {
+     "type": "system",
+     "hero": "ALL",
+     "text": "姓什麼？叫什麼？做什麼的？",
+     "waitFor": "solve NAME.VS.001",
+     "id": "TXT.VS.002.NAME.01"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.05",
+     "hero": "ALL",
+     "text": "那雙鞋，你翻過了？",
+     "id": "TXT.VS.002.NAME.02"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.05",
+     "hero": "ALL",
+     "text": "左腳先下水的人，都是這樣磨。",
+     "id": "TXT.VS.002.NAME.03"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.05",
+     "hero": "ALL",
+     "text": "他是我師父。",
+     "id": "TXT.VS.002.NAME.04"
+    },
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "她手上的繩子沒有停。",
+     "id": "TXT.VS.002.NAME.05"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.05",
+     "hero": "ALL",
+     "text": "那天晚上，船都綁在岸邊。",
+     "id": "TXT.VS.002.NAME.06"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.05",
+     "hero": "ALL",
+     "text": "繩子濕了，解不開。他一條一條砍。",
+     "id": "TXT.VS.002.NAME.07"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.05",
+     "hero": "ALL",
+     "text": "我數過。走了九條船。",
+     "id": "TXT.VS.002.NAME.08"
+    },
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "她沒有說第十條。",
+     "id": "TXT.VS.002.NAME.09"
+    },
+    {
+     "type": "system",
+     "hero": "ALL",
+     "text": "名冊・第一人",
+     "id": "TXT.VS.002.NAME.10"
+    },
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "石阿穩。舊渡纜工。水來那夜，他砍斷九條纜，九條船走了。",
+     "id": "TXT.VS.002.NAME.11"
+    }
+   ],
+   "prompt": "填錯的時候：簿子不收猜的。",
+   "choices": [
+    {
+     "label": "帶著它走",
+     "beats": [
+      {
+       "type": "say",
+       "speaker": "NPC.VS.05",
+       "hero": "ALL",
+       "text": "你拿著。",
+       "id": "TXT.VS.002.NAME.USE.01"
+      },
+      {
+       "type": "say",
+       "speaker": "NPC.VS.05",
+       "hero": "ALL",
+       "text": "有人認得，你就把名字講給他聽。",
+       "id": "TXT.VS.002.NAME.USE.02"
+      }
+     ],
+     "effects": [
+      {
+       "op": "setFlag",
+       "key": "relic",
+       "value": "carried"
+      },
+      {
+       "op": "setFlag",
+       "key": "relicRecognizable",
+       "value": true
+      },
+      {
+       "op": "reputation",
+       "ref": "REP.XIA",
+       "direction": "none"
+      }
+     ],
+     "id": "CHO.VS.002.NAME.USE"
+    },
+    {
+     "label": "還給梅素",
+     "beats": [
+      {
+       "type": "narr",
+       "hero": "ALL",
+       "text": "她接過去，先看刀口，再看柄。",
+       "id": "TXT.VS.002.NAME.RETURN.01"
+      },
+      {
+       "type": "say",
+       "speaker": "NPC.VS.05",
+       "hero": "ALL",
+       "text": "我師父的刀，我來磨。",
+       "id": "TXT.VS.002.NAME.RETURN.02"
+      },
+      {
+       "type": "say",
+       "speaker": "NPC.VS.05",
+       "hero": "ALL",
+       "text": "以後要打繩結，來找我。",
+       "id": "TXT.VS.002.NAME.RETURN.03"
+      }
+     ],
+     "effects": [
+      {
+       "op": "setFlag",
+       "key": "relic",
+       "value": "returned"
+      },
+      {
+       "op": "gain",
+       "ref": "FAVOR.VS.01"
+      },
+      {
+       "op": "reputation",
+       "ref": "REP.XIA",
+       "direction": "up"
+      }
+     ],
+     "id": "CHO.VS.002.NAME.RETURN"
+    },
+    {
+     "label": "把名字磨掉",
+     "beats": [
+      {
+       "type": "narr",
+       "hero": "ALL",
+       "text": "字磨掉了。刀沒有變快。",
+       "id": "TXT.VS.002.NAME.ERASE.01"
+      },
+      {
+       "type": "say",
+       "speaker": "NPC.VS.05",
+       "hero": "ALL",
+       "text": "柄上白了一塊。",
+       "id": "TXT.VS.002.NAME.ERASE.02"
+      },
+      {
+       "type": "narr",
+       "hero": "ALL",
+       "text": "簿子上的那一行，還在。",
+       "id": "TXT.VS.002.NAME.ERASE.03"
+      }
+     ],
+     "effects": [
+      {
+       "op": "setFlag",
+       "key": "relic",
+       "value": "erased"
+      },
+      {
+       "op": "reputation",
+       "ref": "REP.XIA",
+       "direction": "down"
+      }
+     ],
+     "id": "CHO.VS.002.NAME.ERASE"
+    }
+   ],
+   "effects": [
+    {
+     "op": "register",
+     "ref": "NAME.VS.001"
+    }
+   ]
+  },
+  {
+   "id": "NODE.VS.002.END",
+   "questId": "QST.VS.002",
+   "title": "還很厚",
+   "locationId": "LOC.VS.FERRY",
+   "minutes": "17",
+   "goal": "闔上名冊",
+   "heroes": "ALL",
+   "evidenceIds": [],
+   "join": "any",
+   "nextIds": [],
+   "beats": [
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "寫了一行。後面還很厚。",
+     "id": "TXT.VS.002.END.01"
+    }
+   ],
+   "prompt": null,
+   "choices": [],
+   "effects": [
+    {
+     "op": "questDone",
+     "ref": "QST.VS.002"
+    }
+   ]
+  },
+  {
+   "id": "NODE.VS.003.START",
+   "questId": "QST.VS.003",
+   "title": "點燈要有燈帖",
+   "locationId": "LOC.VS.CITY",
+   "minutes": "16–17",
+   "goal": "回城門，路大同在問話",
+   "heroes": "ALL",
+   "evidenceIds": [],
+   "join": "any",
+   "nextIds": [
+    "NODE.VS.003.NAMING"
+   ],
+   "beats": [
+    {
+     "type": "say",
+     "speaker": "NPC.VS.07",
+     "hero": "ALL",
+     "text": "昨天到今天，亮了兩盞燈。",
+     "id": "TXT.VS.003.START.01"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.07",
+     "hero": "ALL",
+     "text": "有人報過嗎？",
+     "id": "TXT.VS.003.START.02"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "ALL",
+     "text": "點燈也要報？",
+     "id": "TXT.VS.003.START.03"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.07",
+     "hero": "ALL",
+     "text": "要燈帖。等三個月。",
+     "id": "TXT.VS.003.START.04"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "ALL",
+     "text": "那燈滅了呢？",
+     "id": "TXT.VS.003.START.05"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.07",
+     "hero": "ALL",
+     "text": "滅了不用報。",
+     "id": "TXT.VS.003.START.06"
+    }
+   ],
+   "prompt": null,
+   "choices": [
+    {
+     "label": "我點的",
+     "beats": [
+      {
+       "type": "say",
+       "speaker": "NPC.VS.07",
+       "hero": "ALL",
+       "text": "好。名字寫這裡。",
+       "id": "TXT.VS.003.START.OWN.01"
+      },
+      {
+       "type": "narr",
+       "hero": "ALL",
+       "text": "他寫得很慢，寫完自己又念了一遍。",
+       "id": "TXT.VS.003.START.OWN.02"
+      },
+      {
+       "type": "say",
+       "speaker": "NPC.VS.07",
+       "hero": "ALL",
+       "text": "我娘每天走蘆渡。這句不用寫。",
+       "id": "TXT.VS.003.START.OWN.03"
+      }
+     ],
+     "effects": [
+      {
+       "op": "ledger",
+       "ref": "ACT.VS.LIGHT.01"
+      },
+      {
+       "op": "reputation",
+       "ref": "REP.XIA",
+       "direction": "up"
+      },
+      {
+       "op": "reputation",
+       "ref": "REP.OFFICIAL",
+       "direction": "down"
+      }
+     ],
+     "id": "CHO.VS.003.START.OWN"
+    },
+    {
+     "label": "那就補一張",
+     "beats": [
+      {
+       "type": "say",
+       "speaker": "NPC.VS.07",
+       "hero": "ALL",
+       "text": "三個月以後來拿。",
+       "id": "TXT.VS.003.START.PERMIT.01"
+      },
+      {
+       "type": "hero",
+       "speaker": "HERO",
+       "hero": "ALL",
+       "text": "現在呢？",
+       "id": "TXT.VS.003.START.PERMIT.02"
+      },
+      {
+       "type": "say",
+       "speaker": "NPC.VS.07",
+       "hero": "ALL",
+       "text": "現在叫申請中。申請中可以亮。",
+       "id": "TXT.VS.003.START.PERMIT.03"
+      }
+     ],
+     "effects": [
+      {
+       "op": "ledger",
+       "ref": "ACT.VS.PERMIT.01"
+      },
+      {
+       "op": "reputation",
+       "ref": "REP.OFFICIAL",
+       "direction": "up"
+      },
+      {
+       "op": "reputation",
+       "ref": "REP.XIA",
+       "direction": "none"
+      }
+     ],
+     "id": "CHO.VS.003.START.PERMIT"
+    },
+    {
+     "label": "看向喬三更",
+     "beats": [
+      {
+       "type": "say",
+       "speaker": "NPC.VS.01",
+       "hero": "ALL",
+       "text": "燈我的，火我的。我睡著了。",
+       "id": "TXT.VS.003.START.QIAO.01"
+      },
+      {
+       "type": "say",
+       "speaker": "NPC.VS.07",
+       "hero": "ALL",
+       "text": "睡著了怎麼點？",
+       "id": "TXT.VS.003.START.QIAO.02"
+      },
+      {
+       "type": "say",
+       "speaker": "NPC.VS.01",
+       "hero": "ALL",
+       "text": "所以我才不知道。",
+       "id": "TXT.VS.003.START.QIAO.03"
+      }
+     ],
+     "effects": [
+      {
+       "op": "ledger",
+       "ref": "ACT.VS.LIGHT.01"
+      },
+      {
+       "op": "reputation",
+       "ref": "REP.XIA",
+       "direction": "none"
+      },
+      {
+       "op": "reputation",
+       "ref": "REP.OFFICIAL",
+       "direction": "none"
+      },
+      {
+       "op": "oweFavor",
+       "ref": "FAVOR.VS.02"
+      }
+     ],
+     "id": "CHO.VS.003.START.QIAO"
+    }
+   ],
+   "effects": [
+    {
+     "op": "deriveTitle"
+    }
+   ]
+  },
+  {
+   "id": "NODE.VS.003.NAMING",
+   "questId": "QST.VS.003",
+   "title": "名號",
+   "locationId": "LOC.VS.FERRY",
+   "minutes": "17",
+   "goal": "走到蘆渡，聽見有人叫你",
+   "heroes": "ALL",
+   "evidenceIds": [],
+   "join": "any",
+   "nextIds": [
+    "NODE.VS.003.END"
+   ],
+   "beats": [
+    {
+     "type": "say",
+     "speaker": "NPC.VS.08",
+     "hero": "ALL",
+     "text": "欸，{titleCall}！",
+     "id": "TXT.VS.003.NAMING.01"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "HERO.LU",
+     "text": "我叫陸行舟。",
+     "id": "TXT.VS.003.NAMING.02"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "HERO.SHEN",
+     "text": "我姓沈。",
+     "id": "TXT.VS.003.NAMING.03"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "HERO.CUSTOM",
+     "text": "我叫{playerName}。",
+     "id": "TXT.VS.003.NAMING.04"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.08",
+     "hero": "ALL",
+     "text": "我知道啊。這個比較好叫。",
+     "id": "TXT.VS.003.NAMING.05"
+    },
+    {
+     "type": "system",
+     "hero": "ALL",
+     "text": "江湖上開始有人叫你：{titleName}",
+     "id": "TXT.VS.003.NAMING.06"
+    }
+   ],
+   "prompt": null,
+   "choices": [
+    {
+     "label": "能不能換一個？",
+     "beats": [
+      {
+       "type": "hero",
+       "speaker": "HERO",
+       "hero": "ALL",
+       "text": "叫「江上飛」好不好？",
+       "id": "TXT.VS.003.NAMING.ASK.01"
+      },
+      {
+       "type": "say",
+       "speaker": "NPC.VS.08",
+       "hero": "ALL",
+       "text": "你會飛嗎？",
+       "id": "TXT.VS.003.NAMING.ASK.02"
+      },
+      {
+       "type": "hero",
+       "speaker": "HERO",
+       "hero": "ALL",
+       "text": "……不會。",
+       "id": "TXT.VS.003.NAMING.ASK.03"
+      },
+      {
+       "type": "say",
+       "speaker": "NPC.VS.08",
+       "hero": "ALL",
+       "text": "那就不行。",
+       "id": "TXT.VS.003.NAMING.ASK.04"
+      }
+     ],
+     "effects": [],
+     "optional": true,
+     "id": "CHO.VS.003.NAMING.ASK"
+    },
+    {
+     "label": "隨他叫",
+     "beats": [
+      {
+       "type": "say",
+       "speaker": "NPC.VS.08",
+       "hero": "ALL",
+       "text": "那我去跟別人講！",
+       "id": "TXT.VS.003.NAMING.FINE.01"
+      }
+     ],
+     "effects": [],
+     "id": "CHO.VS.003.NAMING.FINE"
+    }
+   ],
+   "effects": []
+  },
+  {
+   "id": "NODE.VS.003.END",
+   "questId": "QST.VS.003",
+   "title": "傳開了",
+   "locationId": "LOC.VS.FERRY",
+   "minutes": "17",
+   "goal": "",
+   "heroes": "ALL",
+   "evidenceIds": [],
+   "join": "any",
+   "nextIds": [],
+   "beats": [
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "走沒有幾步，第二個人也這樣叫了。",
+     "id": "TXT.VS.003.END.01"
+    }
+   ],
+   "prompt": null,
+   "choices": [],
+   "effects": [
+    {
+     "op": "questDone",
+     "ref": "QST.VS.003"
+    }
+   ]
+  },
+  {
+   "id": "NODE.VS.004.START",
+   "questId": "QST.VS.004",
+   "title": "茶棚裡躺著一個人",
+   "locationId": "LOC.VS.TEA",
+   "minutes": "約3分鐘",
+   "goal": "看看梁彪怎麼了",
+   "heroes": "HERO.SHEN",
+   "evidenceIds": [],
+   "join": "any",
+   "nextIds": [
+    "NODE.VS.004.LOOK",
+    "NODE.VS.004.SMELL",
+    "NODE.VS.004.ASK",
+    "NODE.VS.004.PULSE"
+   ],
+   "beats": [
+    {
+     "type": "say",
+     "speaker": "NPC.VS.03",
+     "hero": "ALL",
+     "text": "他醉了。躺一早上了。",
+     "id": "TXT.VS.004.START.01"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.03",
+     "hero": "ALL",
+     "text": "先講好，我這裡沒有賣酒。",
+     "id": "TXT.VS.004.START.02"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "ALL",
+     "text": "那你的缸呢？",
+     "id": "TXT.VS.004.START.03"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.03",
+     "hero": "ALL",
+     "text": "缸是缸，酒是酒。",
+     "id": "TXT.VS.004.START.04"
+    },
+    {
+     "type": "system",
+     "hero": "ALL",
+     "text": "望、聞、問、切，四樣都看過，才下判斷。",
+     "id": "TXT.VS.004.START.05"
+    }
+   ],
+   "prompt": null,
+   "choices": [],
+   "effects": []
+  },
+  {
+   "id": "NODE.VS.004.LOOK",
+   "questId": "QST.VS.004",
+   "title": "望",
+   "locationId": "LOC.VS.TEA",
+   "minutes": "",
+   "goal": "看他的眼睛和手",
+   "heroes": "HERO.SHEN",
+   "evidenceIds": [
+    "EVID.VS.LOOK.01"
+   ],
+   "join": "any",
+   "nextIds": [
+    "NODE.VS.004.JUDGE"
+   ],
+   "beats": [
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "眼睛紅，睜不開。",
+     "id": "TXT.VS.004.LOOK.01"
+    },
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "指縫裡有一層白粉，指頭裂了。",
+     "id": "TXT.VS.004.LOOK.02"
+    }
+   ],
+   "prompt": null,
+   "choices": [],
+   "effects": [
+    {
+     "op": "gain",
+     "ref": "EVID.VS.LOOK.01"
+    }
+   ]
+  },
+  {
+   "id": "NODE.VS.004.SMELL",
+   "questId": "QST.VS.004",
+   "title": "聞",
+   "locationId": "LOC.VS.TEA",
+   "minutes": "",
+   "goal": "靠近聞一聞",
+   "heroes": "HERO.SHEN",
+   "evidenceIds": [
+    "EVID.VS.SMELL.01"
+   ],
+   "join": "any",
+   "nextIds": [
+    "NODE.VS.004.JUDGE"
+   ],
+   "beats": [
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "衣服上都是酒味。",
+     "id": "TXT.VS.004.SMELL.01"
+    },
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "嘴裡沒有。",
+     "id": "TXT.VS.004.SMELL.02"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "ALL",
+     "text": "怪了。",
+     "id": "TXT.VS.004.SMELL.03"
+    }
+   ],
+   "prompt": null,
+   "choices": [],
+   "effects": [
+    {
+     "op": "gain",
+     "ref": "EVID.VS.SMELL.01"
+    }
+   ]
+  },
+  {
+   "id": "NODE.VS.004.ASK",
+   "questId": "QST.VS.004",
+   "title": "問",
+   "locationId": "LOC.VS.TEA",
+   "minutes": "",
+   "goal": "問他昨夜做了什麼",
+   "heroes": "HERO.SHEN",
+   "evidenceIds": [
+    "EVID.VS.ASK.01"
+   ],
+   "join": "any",
+   "nextIds": [
+    "NODE.VS.004.JUDGE"
+   ],
+   "beats": [
+    {
+     "type": "say",
+     "speaker": "NPC.VS.09",
+     "hero": "ALL",
+     "text": "搬東西。搬一個晚上。",
+     "id": "TXT.VS.004.ASK.01"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "ALL",
+     "text": "搬什麼？",
+     "id": "TXT.VS.004.ASK.02"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.09",
+     "hero": "ALL",
+     "text": "他們說是米。",
+     "id": "TXT.VS.004.ASK.03"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "ALL",
+     "text": "米會燙手嗎？",
+     "id": "TXT.VS.004.ASK.04"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.09",
+     "hero": "ALL",
+     "text": "……不會。",
+     "id": "TXT.VS.004.ASK.05"
+    }
+   ],
+   "prompt": null,
+   "choices": [],
+   "effects": [
+    {
+     "op": "gain",
+     "ref": "EVID.VS.ASK.01"
+    }
+   ]
+  },
+  {
+   "id": "NODE.VS.004.PULSE",
+   "questId": "QST.VS.004",
+   "title": "切",
+   "locationId": "LOC.VS.TEA",
+   "minutes": "",
+   "goal": "按他的脈",
+   "heroes": "HERO.SHEN",
+   "evidenceIds": [
+    "EVID.VS.PULSE.01"
+   ],
+   "join": "any",
+   "nextIds": [
+    "NODE.VS.004.JUDGE"
+   ],
+   "beats": [
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "脈很快，可是穩。",
+     "id": "TXT.VS.004.PULSE.01"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "ALL",
+     "text": "手在抖。有一個地方很痛。",
+     "id": "TXT.VS.004.PULSE.02"
+    }
+   ],
+   "prompt": null,
+   "choices": [],
+   "effects": [
+    {
+     "op": "gain",
+     "ref": "EVID.VS.PULSE.01"
+    }
+   ]
+  },
+  {
+   "id": "NODE.VS.004.JUDGE",
+   "questId": "QST.VS.004",
+   "title": "下判斷",
+   "locationId": "LOC.VS.TEA",
+   "minutes": "",
+   "goal": "說出他怎麼了",
+   "heroes": "HERO.SHEN",
+   "evidenceIds": [
+    "EVID.VS.LOOK.01",
+    "EVID.VS.SMELL.01",
+    "EVID.VS.ASK.01",
+    "EVID.VS.PULSE.01"
+   ],
+   "join": "all",
+   "nextIds": [
+    "NODE.VS.004.TREAT"
+   ],
+   "beats": [
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "ALL",
+     "text": "四樣都看過了。",
+     "id": "TXT.VS.004.JUDGE.01"
+    }
+   ],
+   "prompt": null,
+   "choices": [
+    {
+     "label": "醉了，讓他睡",
+     "beats": [
+      {
+       "type": "say",
+       "speaker": "NPC.VS.09",
+       "hero": "ALL",
+       "text": "痛……",
+       "id": "TXT.VS.004.JUDGE.DRUNK.01"
+      },
+      {
+       "type": "hero",
+       "speaker": "HERO",
+       "hero": "ALL",
+       "text": "不對。再看一次。",
+       "id": "TXT.VS.004.JUDGE.DRUNK.02"
+      }
+     ],
+     "effects": [
+      {
+       "op": "retry"
+      }
+     ],
+     "retry": true,
+     "id": "CHO.VS.004.JUDGE.DRUNK"
+    },
+    {
+     "label": "中毒，先催吐",
+     "beats": [
+      {
+       "type": "narr",
+       "hero": "ALL",
+       "text": "你手伸到一半，停住了。",
+       "id": "TXT.VS.004.JUDGE.POISON.01"
+      },
+      {
+       "type": "hero",
+       "speaker": "HERO",
+       "hero": "ALL",
+       "text": "他肚子不痛。再看一次。",
+       "id": "TXT.VS.004.JUDGE.POISON.02"
+      }
+     ],
+     "effects": [
+      {
+       "op": "retry"
+      }
+     ],
+     "retry": true,
+     "id": "CHO.VS.004.JUDGE.POISON"
+    },
+    {
+     "label": "石灰進了眼睛",
+     "beats": [
+      {
+       "type": "hero",
+       "speaker": "HERO",
+       "hero": "ALL",
+       "text": "你搬的是石灰。",
+       "id": "TXT.VS.004.JUDGE.LIME.01"
+      },
+      {
+       "type": "say",
+       "speaker": "NPC.VS.09",
+       "hero": "ALL",
+       "text": "……他們說是米。",
+       "id": "TXT.VS.004.JUDGE.LIME.02"
+      }
+     ],
+     "effects": [
+      {
+       "op": "setFlag",
+       "key": "diagnosis",
+       "value": "lime"
+      }
+     ],
+     "id": "CHO.VS.004.JUDGE.LIME"
+    }
+   ],
+   "effects": []
+  },
+  {
+   "id": "NODE.VS.004.TREAT",
+   "questId": "QST.VS.004",
+   "title": "水，越多越好",
+   "locationId": "LOC.VS.TEA",
+   "minutes": "",
+   "goal": "馬上用清水替他沖眼睛",
+   "heroes": "HERO.SHEN",
+   "evidenceIds": [],
+   "join": "any",
+   "nextIds": [
+    "NODE.VS.004.END"
+   ],
+   "beats": [
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "ALL",
+     "text": "不要揉。水，越多越好。",
+     "id": "TXT.VS.004.TREAT.01"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.03",
+     "hero": "ALL",
+     "text": "不是要用菜油嗎？",
+     "id": "TXT.VS.004.TREAT.02"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "ALL",
+     "text": "說書的才用菜油。",
+     "id": "TXT.VS.004.TREAT.03"
+    },
+    {
+     "type": "system",
+     "hero": "ALL",
+     "text": "按住，一直沖。中間停下來，就再沖一次。",
+     "waitFor": "hold rinse",
+     "id": "TXT.VS.004.TREAT.04"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "ALL",
+     "text": "一直沖。我說停才停。",
+     "id": "TXT.VS.004.TREAT.05"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.03",
+     "hero": "ALL",
+     "text": "水不用錢。",
+     "id": "TXT.VS.004.TREAT.06"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "ALL",
+     "text": "茶呢？",
+     "id": "TXT.VS.004.TREAT.07"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.03",
+     "hero": "ALL",
+     "text": "茶算船家的。",
+     "id": "TXT.VS.004.TREAT.08"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.09",
+     "hero": "ALL",
+     "text": "看得到了。妳長這樣喔。",
+     "id": "TXT.VS.004.TREAT.09"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "ALL",
+     "text": "明天再來找我，還要再看。",
+     "id": "TXT.VS.004.TREAT.10"
+    }
+   ],
+   "prompt": null,
+   "choices": [],
+   "effects": [
+    {
+     "op": "setFlag",
+     "key": "treated",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": "NODE.VS.004.END",
+   "questId": "QST.VS.004",
+   "title": "手印按在誰的名字上",
+   "locationId": "LOC.VS.TEA",
+   "minutes": "",
+   "goal": "聽梁彪說完",
+   "heroes": "HERO.SHEN",
+   "evidenceIds": [
+    "EVID.VS.WAX.02"
+   ],
+   "join": "any",
+   "nextIds": [],
+   "beats": [
+    {
+     "type": "say",
+     "speaker": "NPC.VS.09",
+     "hero": "ALL",
+     "text": "搬去南倉。半夜搬。",
+     "id": "TXT.VS.004.END.01"
+    },
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "他掏出工錢。紙包上一點紅蠟。",
+     "id": "TXT.VS.004.END.02"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "ALL",
+     "text": "和剪燈的那包，一樣。",
+     "id": "TXT.VS.004.END.03"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.09",
+     "hero": "ALL",
+     "text": "領的時候，我按了手印。",
+     "id": "TXT.VS.004.END.04"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "ALL",
+     "text": "按在誰的名字上？",
+     "id": "TXT.VS.004.END.05"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.09",
+     "hero": "ALL",
+     "text": "……他們沒有講。",
+     "id": "TXT.VS.004.END.06"
+    }
+   ],
+   "prompt": null,
+   "choices": [],
+   "effects": [
+    {
+     "op": "gain",
+     "ref": "EVID.VS.WAX.02"
+    },
+    {
+     "op": "reputation",
+     "ref": "REP.XIA",
+     "direction": "up"
+    },
+    {
+     "op": "questDone",
+     "ref": "QST.VS.004"
+    }
+   ]
+  },
+  {
+   "id": "NODE.VS.005.START",
+   "questId": "QST.VS.005",
+   "title": "幾盞",
+   "locationId": "LOC.VS.FERRY",
+   "minutes": "17",
+   "goal": "把數到的燈告訴羅宜秋",
+   "heroes": "ALL",
+   "evidenceIds": [],
+   "join": "any",
+   "nextIds": [
+    "NODE.VS.005.RISE"
+   ],
+   "beats": [
+    {
+     "type": "say",
+     "speaker": "NPC.VS.02",
+     "hero": "ALL",
+     "text": "幾盞？",
+     "id": "TXT.VS.005.START.01"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "ALL",
+     "text": "一盞。紅的。",
+     "id": "TXT.VS.005.START.02"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.02",
+     "hero": "ALL",
+     "text": "一盞，水要漲。",
+     "id": "TXT.VS.005.START.03"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.02",
+     "hero": "ALL",
+     "text": "三盞，這裡連夜搬家。",
+     "id": "TXT.VS.005.START.04"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "ALL",
+     "text": "誰點的？",
+     "id": "TXT.VS.005.START.05"
+    }
+   ],
+   "prompt": "這件事問下去，水就要漲了。漲水以後，白鷺灘走不過去，改走老纖道或坐船；別的地方照樣能去。",
+   "choices": [
+    {
+     "label": "先不問",
+     "beats": [
+      {
+       "type": "say",
+       "speaker": "NPC.VS.02",
+       "hero": "ALL",
+       "text": "好。水不急，我也不急。",
+       "id": "TXT.VS.005.START.LATER.01"
+      }
+     ],
+     "effects": [
+      {
+       "op": "defer"
+      }
+     ],
+     "retry": true,
+     "id": "CHO.VS.005.START.LATER"
+    },
+    {
+     "label": "問下去",
+     "beats": [
+      {
+       "type": "say",
+       "speaker": "NPC.VS.02",
+       "hero": "ALL",
+       "text": "上一次亮，是十年前。",
+       "id": "TXT.VS.005.START.ASK.01"
+      },
+      {
+       "type": "say",
+       "speaker": "NPC.VS.02",
+       "hero": "ALL",
+       "text": "那天晚上，鐘沒有響。",
+       "id": "TXT.VS.005.START.ASK.02"
+      }
+     ],
+     "effects": [
+      {
+       "op": "confirmWater",
+       "ref": "WATER.RISE"
+      },
+      {
+       "op": "setWater",
+       "ref": "WATER.RISE"
+      },
+      {
+       "op": "safeMove",
+       "ref": "LOC.VS.SHOAL",
+       "to": "LOC.VS.FERRY"
+      }
+     ],
+     "id": "CHO.VS.005.START.ASK"
+    }
+   ],
+   "effects": []
+  },
+  {
+   "id": "NODE.VS.005.RISE",
+   "questId": "QST.VS.005",
+   "title": "漲水",
+   "locationId": "LOC.VS.FERRY",
+   "minutes": "17–18",
+   "goal": "看水漲起來",
+   "heroes": "ALL",
+   "evidenceIds": [],
+   "join": "any",
+   "nextIds": [
+    "NODE.VS.005.END"
+   ],
+   "beats": [
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "水聲變了。不是變大，是變低。",
+     "id": "TXT.VS.005.RISE.01"
+    },
+    {
+     "type": "narr",
+     "hero": "ALL",
+     "text": "白鷺灘最後一塊石頭，不見了。",
+     "id": "TXT.VS.005.RISE.02"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.04",
+     "hero": "ALL",
+     "text": "走灘的上船！不坐船的，走上面那條！",
+     "id": "TXT.VS.005.RISE.03"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.04",
+     "hero": "ALL",
+     "text": "上船先說一件快樂的事。",
+     "id": "TXT.VS.005.RISE.04"
+    }
+   ],
+   "prompt": "水位・漲水",
+   "choices": [
+    {
+     "label": "我今天吃到加蛋的麵",
+     "beats": [
+      {
+       "type": "say",
+       "speaker": "NPC.VS.04",
+       "hero": "ALL",
+       "text": "老喬加的？他沒有幫我加過！",
+       "id": "TXT.VS.005.RISE.NOODLE.01"
+      }
+     ],
+     "effects": [],
+     "id": "CHO.VS.005.RISE.NOODLE"
+    },
+    {
+     "label": "兩盞燈都亮著",
+     "beats": [
+      {
+       "type": "say",
+       "speaker": "NPC.VS.04",
+       "hero": "ALL",
+       "text": "這個好。這個可以坐兩次。",
+       "id": "TXT.VS.005.RISE.LAMP.01"
+      }
+     ],
+     "effects": [],
+     "id": "CHO.VS.005.RISE.LAMP"
+    },
+    {
+     "label": "想不出來",
+     "beats": [
+      {
+       "type": "say",
+       "speaker": "NPC.VS.04",
+       "hero": "ALL",
+       "text": "那你聽我說。我今天不用撐夜船。",
+       "id": "TXT.VS.005.RISE.NONE.01"
+      }
+     ],
+     "effects": [],
+     "id": "CHO.VS.005.RISE.NONE"
+    }
+   ],
+   "effects": []
+  },
+  {
+   "id": "NODE.VS.005.END",
+   "questId": "QST.VS.005",
+   "title": "下一趟",
+   "locationId": "LOC.VS.CITY",
+   "minutes": "18–20",
+   "goal": "回澄江驛，存檔",
+   "heroes": "ALL",
+   "evidenceIds": [],
+   "join": "any",
+   "nextIds": [],
+   "beats": [
+    {
+     "type": "say",
+     "speaker": "NPC.VS.01",
+     "hero": "HERO.LU",
+     "text": "有一趟鏢，收件人姓陸。",
+     "id": "TXT.VS.005.END.01"
+    },
+    {
+     "type": "hero",
+     "speaker": "HERO",
+     "hero": "HERO.LU",
+     "text": "哪個陸？",
+     "id": "TXT.VS.005.END.02"
+    },
+    {
+     "type": "say",
+     "speaker": "NPC.VS.01",
+     "hero": "HERO.LU",
+     "text": "你自己看。",
+     "id": "TXT.VS.005.END.03"
+    },
+    {
+     "type": "narr",
+     "hero": "HERO.SHEN",
+     "text": "河邊漂來一隻小木盆，盆裡有七枚錢。",
+     "id": "TXT.VS.005.END.04"
+    },
+    {
+     "type": "narr",
+     "hero": "HERO.SHEN",
+     "text": "你蹲下去，把它撈起來。",
+     "id": "TXT.VS.005.END.05"
+    },
+    {
+     "type": "narr",
+     "hero": "HERO.CUSTOM",
+     "text": "簿子受了潮，最後一頁浮出一行淡淡的字。",
+     "id": "TXT.VS.005.END.06"
+    },
+    {
+     "type": "narr",
+     "hero": "HERO.CUSTOM",
+     "text": "「舊渡，孩子一名，未取名。」",
+     "id": "TXT.VS.005.END.07"
+    },
+    {
+     "type": "system",
+     "hero": "ALL",
+     "text": "序章完。燈會替你留著。",
+     "id": "TXT.VS.005.END.08"
+    }
+   ],
+   "prompt": null,
+   "choices": [],
+   "effects": [
+    {
+     "op": "questDone",
+     "ref": "QST.VS.005"
+    },
+    {
+     "op": "autosave"
+    }
+   ]
+  }
+ ],
+ "passby": [
+  {
+   "id": "NODE.VS.004.PASSBY.LU",
+   "hero": "HERO.LU",
+   "locationId": "LOC.VS.TEA",
+   "beats": [
+    {
+     "type": "narr",
+     "hero": "HERO.LU",
+     "text": "茶棚裡，有個女大夫叫人舉著水瓢。",
+     "id": "TXT.VS.004.PASSBY.LU.01"
+    },
+    {
+     "type": "narr",
+     "hero": "HERO.LU",
+     "text": "她說停才准停。你從旁邊過去，她沒有抬頭。",
+     "id": "TXT.VS.004.PASSBY.LU.02"
+    }
+   ]
+  },
+  {
+   "id": "NODE.VS.004.PASSBY.CUSTOM",
+   "hero": "HERO.CUSTOM",
+   "locationId": "LOC.VS.TEA",
+   "beats": [
+    {
+     "type": "say",
+     "speaker": "HERO.SHEN",
+     "hero": "HERO.CUSTOM",
+     "text": "你，手空著的那個，來提水。",
+     "id": "TXT.VS.004.PASSBY.CUSTOM.01"
+    },
+    {
+     "type": "narr",
+     "hero": "HERO.CUSTOM",
+     "text": "你提了三桶。她說謝謝，還是沒有抬頭。",
+     "id": "TXT.VS.004.PASSBY.CUSTOM.02"
+    }
+   ]
+  }
+ ],
+ "fallback": {
+  "appliesTo": "NODE.VS.005.END / HERO.CUSTOM",
+  "reason": "待裁題1若不採，改用這兩句",
+  "lines": [
+   "簿子闔起來，還很輕。",
+   "你的名字在驛簿上，佔了一格。"
+  ]
+ },
+ "water": [
+  {
+   "npcId": "NPC.VS.04",
+   "WATER.LOW": "現在不用船，捲褲管就過去了。我放假。",
+   "WATER.RISE": "船在這裡！一次六個，不要擠。"
+  },
+  {
+   "npcId": "NPC.VS.02",
+   "WATER.LOW": "水低，聽得到石頭。",
+   "WATER.RISE": "聽不到石頭了。"
+  },
+  {
+   "npcId": "NPC.VS.08",
+   "WATER.LOW": "灘上有螺，很大顆！",
+   "WATER.RISE": "螺都搬家了。"
+  },
+  {
+   "npcId": "NPC.VS.03",
+   "WATER.LOW": "走灘快，走道穩。",
+   "WATER.RISE": "今天只有走道。茶倒是賣得好。"
+  },
+  {
+   "npcId": "NPC.VS.06",
+   "WATER.LOW": "山上聽不到水。",
+   "WATER.RISE": "今天聽得到。"
+  },
+  {
+   "npcId": "NPC.VS.01",
+   "WATER.LOW": "燈亮著，我可以睡了。",
+   "WATER.RISE": "燈亮著，可是我睡不著。"
+  }
+ ],
+ "reputation": [
+  {
+   "id": "REP.XIA",
+   "displayName": "俠名",
+   "note": "百姓怎麼講你"
+  },
+  {
+   "id": "REP.OFFICIAL",
+   "displayName": "官聲",
+   "note": "官府怎麼記你"
+  }
+ ],
+ "actions": [
+  {
+   "id": "ACT.VS.LIGHT.01",
+   "displayName": "沒有燈帖，點了兩盞燈",
+   "trigger": "QST.VS.003 選「我點的」或「看向喬三更」",
+   "xia": "依選項",
+   "official": "依選項",
+   "entry": "驛簿：某日，燈亮。"
+  },
+  {
+   "id": "ACT.VS.PERMIT.01",
+   "displayName": "補了燈帖",
+   "trigger": "QST.VS.003 選「那就補一張」",
+   "xia": "0",
+   "official": "+",
+   "entry": "燈帖：申請中。"
+  },
+  {
+   "id": "ACT.VS.DAMAGE.01",
+   "displayName": "打破許平的缸",
+   "trigger": "打破 OBJ.VS.TEA.001（有主，許平）",
+   "xia": "-",
+   "official": "0",
+   "entry": "許平的牆上：缸一口，還沒還。"
+  },
+  {
+   "id": "ACT.VS.REPAIR.01",
+   "displayName": "賠了許平的缸",
+   "trigger": "在許平處賠缸；破掉的那口不會復原",
+   "xia": "+",
+   "official": "0",
+   "entry": "許平的牆上：缸一口，還了。"
+  }
+ ],
+ "objects": [
+  {
+   "id": "OBJ.VS.TEA.001",
+   "typeId": "OBJTYPE.VS.JAR",
+   "displayName": "許平的缸",
+   "locationId": "LOC.VS.TEA",
+   "ownerRef": "NPC.VS.03",
+   "barks": [
+    {
+     "id": "BARK.VS.JAR.01",
+     "when": "打破時",
+     "beats": [
+      {
+       "type": "say",
+       "speaker": "NPC.VS.03",
+       "hero": "ALL",
+       "text": "我的缸！",
+       "id": "TXT.VS.JAR.01.01"
+      },
+      {
+       "type": "hero",
+       "speaker": "HERO",
+       "hero": "ALL",
+       "text": "裡面又沒有酒。",
+       "id": "TXT.VS.JAR.01.02"
+      },
+      {
+       "type": "say",
+       "speaker": "NPC.VS.03",
+       "hero": "ALL",
+       "text": "對啊，裡面是我的錢！",
+       "id": "TXT.VS.JAR.01.03"
+      }
+     ]
+    },
+    {
+     "id": "BARK.VS.JAR.02",
+     "when": "賠了以後",
+     "beats": [
+      {
+       "type": "say",
+       "speaker": "NPC.VS.03",
+       "hero": "ALL",
+       "text": "新的比舊的好看。",
+       "id": "TXT.VS.JAR.02.01"
+      },
+      {
+       "type": "say",
+       "speaker": "NPC.VS.03",
+       "hero": "ALL",
+       "text": "舊的那口，你賠的時候沒有還價。",
+       "id": "TXT.VS.JAR.02.02"
+      }
+     ]
+    },
+    {
+     "id": "BARK.VS.JAR.03",
+     "when": "不賠，再經過時",
+     "beats": [
+      {
+       "type": "say",
+       "speaker": "NPC.VS.03",
+       "hero": "ALL",
+       "text": "坐。茶錢算你的。",
+       "id": "TXT.VS.JAR.03.01"
+      },
+      {
+       "type": "say",
+       "speaker": "NPC.VS.03",
+       "hero": "ALL",
+       "text": "缸也算你的。",
+       "id": "TXT.VS.JAR.03.02"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "encounters": [
+  {
+   "id": "ENC.VS.ROAD.01",
+   "locationId": "LOC.VS.ROAD",
+   "enemyIds": [
+    "ENM.VS.MELEE.01"
+   ]
+  },
+  {
+   "id": "ENC.VS.TEMPLE.01",
+   "locationId": "LOC.VS.TEMPLE",
+   "enemyIds": [
+    "ENM.VS.GUARD.01",
+    "ENM.VS.RANGED.01"
+   ]
+  }
+ ],
+ "titles": [
+  {
+   "id": "TITLE.VS.02",
+   "displayName": "野江砸缸的",
+   "call": "砸缸的",
+   "reputationId": "REP.XIA",
+   "condition": "打破許平的缸，還沒有賠",
+   "priority": 1,
+   "firstCalledBy": "NPC.VS.03",
+   "playerSelectable": false
+  },
+  {
+   "id": "TITLE.VS.03",
+   "displayName": "野江賠缸的",
+   "call": "賠缸的",
+   "reputationId": "REP.XIA",
+   "condition": "打破，也賠了",
+   "priority": 2,
+   "firstCalledBy": "NPC.VS.03",
+   "playerSelectable": false
+  },
+  {
+   "id": "TITLE.VS.04",
+   "displayName": "蘆渡申請中",
+   "call": "申請中的",
+   "reputationId": "REP.OFFICIAL",
+   "condition": "補了燈帖，缸沒有破",
+   "priority": 3,
+   "firstCalledBy": "NPC.VS.08",
+   "playerSelectable": false
+  },
+  {
+   "id": "TITLE.VS.01",
+   "displayName": "蘆渡點燈人",
+   "call": "點燈的",
+   "reputationId": "REP.XIA",
+   "condition": "兩盞燈都點了，缸沒有破，沒有補燈帖",
+   "priority": 4,
+   "firstCalledBy": "NPC.VS.08",
+   "playerSelectable": false
+  }
+ ],
+ "favors": [
+  {
+   "id": "FAVOR.VS.01",
+   "displayName": "梅素欠你",
+   "npcId": "NPC.VS.05",
+   "source": "把斷纜還給她",
+   "note": "以後要打繩結、換纜繩，找她。"
+  },
+  {
+   "id": "FAVOR.VS.02",
+   "displayName": "你欠喬三更",
+   "npcId": "NPC.VS.01",
+   "source": "讓他替你扛燈帖的事",
+   "note": "他會記得。他什麼都記得。"
+  }
+ ],
+ "ui": [
+  {
+   "old": "VS 城區",
+   "new": "澄江城"
+  },
+  {
+   "old": "VS 古道",
+   "new": "老纖道"
+  },
+  {
+   "old": "VS 渡口",
+   "new": "蘆渡"
+  },
+  {
+   "old": "VS 山寺",
+   "new": "啞鐘寺"
+  },
+  {
+   "old": "VS 高處平台",
+   "new": "舊堤墩"
+  },
+  {
+   "old": "VS 驛站 A",
+   "new": "澄江驛"
+  },
+  {
+   "old": "VS 驛站 B",
+   "new": "蘆渡燈"
+  },
+  {
+   "old": "VS 渡口路線標記",
+   "new": "往蘆渡"
+  },
+  {
+   "old": "點亮驛站 E",
+   "new": "渡火 E"
+  },
+  {
+   "old": "已點亮",
+   "new": "燈亮著"
+  },
+  {
+   "old": "尚未點亮",
+   "new": "燈還沒點"
+  },
+  {
+   "old": "目的地驛站尚未點亮",
+   "new": "那盞燈還沒點，去不了"
+  },
+  {
+   "old": "驛站／渡火",
+   "new": "燈"
+  },
+  {
+   "old": "尚未發現",
+   "new": "還沒走到"
+  },
+  {
+   "old": "倒下・按退路 R 回上個安全點",
+   "new": "倒下了。按 R，從最近的燈醒來"
+  },
+  {
+   "old": "退路",
+   "new": "醒來"
+  },
+  {
+   "old": "命中敵型一（樣板）",
+   "new": "打中了"
+  },
+  {
+   "old": "閃避成功",
+   "new": "讓開了"
+  },
+  {
+   "old": "落點不安全・已回上一支撐點",
+   "new": "那裡站不住，退回來了"
+  },
+  {
+   "old": "宣紙圖・僅走過揭露",
+   "new": "宣紙圖・走過才有"
+  },
+  {
+   "old": "（等級標示）",
+   "new": "微險"
+  }
+ ]
+}

@@ -1,0 +1,376 @@
+{
+  "sourceFiles": {
+    "terrain": {
+      "bytes": 753966,
+      "sha256": "9218a0279174277906967a2417a4fce078ceeecd7c11e4488bc6a4fd88809aa5"
+    },
+    "character": {
+      "bytes": 575600,
+      "sha256": "304c78de5556eb1fc965a1e2500291d457ed36b5fba501a84d845cf04224b1f5"
+    },
+    "objects": {
+      "bytes": 680626,
+      "sha256": "fa955b68190eb33c7c891c1d08460f3e6397323287af04917135de3c28d8c1c4"
+    }
+  },
+  "terrain": {
+    "version": "card181-interior-topface-v01",
+    "variantCount": 6,
+    "bindings": {
+      "0": "old void",
+      "1": "grass-one",
+      "2": "road-dirt",
+      "3": "water",
+      "4": "stone",
+      "5": "grass-two"
+    },
+    "physicalMapping": {
+      "0": 0,
+      "1": 1,
+      "2": 2,
+      "3": 3,
+      "4": 4,
+      "5": 1
+    },
+    "sha256": "cbd8741a9eccd24a5856d1b9764fffd63b8cfdece73cb81ff5785b9c0fac6082",
+    "tileSize": 32,
+    "note": "Only supplied material patches; actual 16 isometric silhouettes not inserted."
+  },
+  "frames": {
+    "player-idle": {
+      "origin": [
+        0.4811320754716981,
+        0.9565217391304348
+      ],
+      "width": 106,
+      "height": 184,
+      "anchor": [
+        51,
+        176
+      ],
+      "bbox": [
+        2,
+        2,
+        104,
+        182
+      ],
+      "scale": 0.26666667,
+      "source": "character",
+      "sha256": "12a2bffdd8803e081dd26174ed83ea779c73ac7ebb694cec3b7fa1847d0d6ff7"
+    },
+    "melee-attack": {
+      "origin": [
+        0.4146341463414634,
+        0.9748427672955975
+      ],
+      "width": 205,
+      "height": 159,
+      "anchor": [
+        85,
+        155
+      ],
+      "bbox": [
+        2,
+        2,
+        203,
+        157
+      ],
+      "scale": 0.26666667,
+      "source": "character",
+      "sha256": "2da4c0548bb032733e3fdb7167893c03935c867788573adf2cf8467cf4fd5aa1"
+    },
+    "guard-idle": {
+      "origin": [
+        0.5529411764705883,
+        0.9550561797752809
+      ],
+      "width": 170,
+      "height": 178,
+      "anchor": [
+        94,
+        170
+      ],
+      "bbox": [
+        2,
+        2,
+        168,
+        176
+      ],
+      "scale": 0.26666667,
+      "source": "character",
+      "sha256": "ab2bf6563c09137864d6acf25a97e27a01b4ea30cb278db510a2afb3395e6d22"
+    },
+    "guard-attack": {
+      "origin": [
+        0.572139303482587,
+        0.9642857142857143
+      ],
+      "width": 201,
+      "height": 168,
+      "anchor": [
+        115,
+        162
+      ],
+      "bbox": [
+        2,
+        2,
+        199,
+        166
+      ],
+      "scale": 0.26666667,
+      "source": "character",
+      "sha256": "de7aaf5a4f44454726f21e626979033d70102a913bbaf81c989d00dbd22bbfd9"
+    },
+    "ranged-idle": {
+      "origin": [
+        0.43356643356643354,
+        0.9542857142857143
+      ],
+      "width": 143,
+      "height": 175,
+      "anchor": [
+        62,
+        167
+      ],
+      "bbox": [
+        2,
+        2,
+        141,
+        173
+      ],
+      "scale": 0.26666667,
+      "source": "character",
+      "sha256": "ac374eb07311c64ba6797e0be8ae44c012aac6380d42aed0387d4003094a2783"
+    },
+    "ranged-attack": {
+      "origin": [
+        0.3888888888888889,
+        0.9587628865979382
+      ],
+      "width": 144,
+      "height": 194,
+      "anchor": [
+        56,
+        186
+      ],
+      "bbox": [
+        2,
+        2,
+        142,
+        192
+      ],
+      "scale": 0.26666667,
+      "source": "character",
+      "sha256": "44989fa158361a57844cfe1b6a9789dd9ee7f12d0bf1928a9c63abae893656fc"
+    },
+    "crate-intact": {
+      "origin": [
+        0.5,
+        0.9615384615384616
+      ],
+      "width": 320,
+      "height": 208,
+      "anchor": [
+        160,
+        200
+      ],
+      "bbox": [
+        70,
+        32,
+        249,
+        200
+      ],
+      "scale": 0.17597765,
+      "source": "objects",
+      "sha256": "55d4e363d011f17066079918cd1bbd60ce03d7b78e524168bc74e3353f1bceff"
+    },
+    "crate-damaged": {
+      "origin": [
+        0.5,
+        0.9615384615384616
+      ],
+      "width": 320,
+      "height": 208,
+      "anchor": [
+        160,
+        200
+      ],
+      "bbox": [
+        70,
+        35,
+        262,
+        200
+      ],
+      "scale": 0.17597765,
+      "source": "objects",
+      "sha256": "335c6e39cc31e5a35a1e27cf2b55acfbc1681a818ab49016ff4a8a3f9aa1ad52"
+    },
+    "crate-destroyed": {
+      "origin": [
+        0.5,
+        0.9615384615384616
+      ],
+      "width": 320,
+      "height": 208,
+      "anchor": [
+        160,
+        200
+      ],
+      "bbox": [
+        23,
+        81,
+        295,
+        200
+      ],
+      "scale": 0.17597765,
+      "source": "objects",
+      "sha256": "cb49ffa386c587a93fdc3b6b1403eb5c5059dd6ce8b35ea8a009c6e67f7942b9"
+    },
+    "jar-intact": {
+      "origin": [
+        0.5,
+        0.9615384615384616
+      ],
+      "width": 320,
+      "height": 208,
+      "anchor": [
+        160,
+        200
+      ],
+      "bbox": [
+        92,
+        32,
+        227,
+        200
+      ],
+      "scale": 0.23333333,
+      "source": "objects",
+      "sha256": "232abbaece6854f5a0d8e80c819f07f00c19dbe2fbc1e0204862a9d18b9472bc"
+    },
+    "jar-damaged": {
+      "origin": [
+        0.5,
+        0.9615384615384616
+      ],
+      "width": 320,
+      "height": 208,
+      "anchor": [
+        160,
+        200
+      ],
+      "bbox": [
+        86,
+        29,
+        240,
+        200
+      ],
+      "scale": 0.23333333,
+      "source": "objects",
+      "sha256": "b8aa14e8de462eefa30b30a7d8d5d2fa624bc3b5a78ce54882f4983eac4db1f4"
+    },
+    "jar-destroyed": {
+      "origin": [
+        0.5,
+        0.9615384615384616
+      ],
+      "width": 320,
+      "height": 208,
+      "anchor": [
+        160,
+        200
+      ],
+      "bbox": [
+        35,
+        60,
+        292,
+        200
+      ],
+      "scale": 0.23333333,
+      "source": "objects",
+      "sha256": "37e1398ea086e1d010f28e8b43194eda22b2721ea43e3d9b0221220ab1c7e77a"
+    },
+    "door-intact": {
+      "origin": [
+        0.5,
+        0.9615384615384616
+      ],
+      "width": 320,
+      "height": 208,
+      "anchor": [
+        160,
+        200
+      ],
+      "bbox": [
+        75,
+        30,
+        246,
+        200
+      ],
+      "scale": 0.17192982,
+      "source": "objects",
+      "sha256": "2a8f0598de35240e59aa37c0870b68e93acb0e8e940a7c928a0cd6943d2bc280"
+    },
+    "door-damaged": {
+      "origin": [
+        0.5,
+        0.9615384615384616
+      ],
+      "width": 320,
+      "height": 208,
+      "anchor": [
+        160,
+        200
+      ],
+      "bbox": [
+        55,
+        18,
+        267,
+        200
+      ],
+      "scale": 0.17192982,
+      "source": "objects",
+      "sha256": "2226b1f03c9d70e69d709ec4974d156fafbf2ed8c19ec15344f221c3e71dba07"
+    },
+    "door-destroyed": {
+      "origin": [
+        0.5,
+        0.9615384615384616
+      ],
+      "width": 320,
+      "height": 208,
+      "anchor": [
+        160,
+        200
+      ],
+      "bbox": [
+        20,
+        66,
+        301,
+        200
+      ],
+      "scale": 0.17192982,
+      "source": "objects",
+      "sha256": "ee1b747556a9dfdea76e4207c598dcc84c83bd0f5f79b6b62f431bb1149b50ca"
+    }
+  },
+  "rejected": {
+    "player-walk": "registration red cross visibly baked onto forward ankle/boot",
+    "player-attack": "bright blade slash mixes with magenta substrate; threshold sweep changes effect silhouette",
+    "melee-idle": "lantern glow and thin chain mix with magenta; threshold sweep changes source effect/outline",
+    "melee-walk": "registration red cross visibly baked onto forward ankle/foot",
+    "guard-walk": "registration red cross intersects forward boot edge",
+    "ranged-walk": "registration red cross intersects forward boot edge",
+    "fence-intact": "horizontal illustrated fence conflicts with fixed 18x96 north-south blocking geometry",
+    "fence-damaged": "horizontal illustrated fence conflicts with fixed 18x96 north-south blocking geometry",
+    "fence-destroyed": "horizontal illustrated fence conflicts with fixed 18x96 north-south blocking geometry"
+  },
+  "atlasSHA256": "a508803725effd293e8760f4a2e70140924eb6be38492378f865e1884a60adba",
+  "atlasMetadataSHA256": "ba9e9473ca5495933c66fa254aae4de1ee3dd2f5126fe4e13d36dd525974d6d8",
+  "atlasSize": [
+    1296,
+    848
+  ],
+  "noNewArt": true,
+  "runtimeAccepted": 15,
+  "characterScale": 0.26666666666666666
+}

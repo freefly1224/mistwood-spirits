@@ -1,0 +1,375 @@
+{
+  "frames": {
+    "crate-damaged": {
+      "frame": {
+        "x": 2,
+        "y": 2,
+        "w": 320,
+        "h": 208
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 208
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 208
+      }
+    },
+    "crate-destroyed": {
+      "frame": {
+        "x": 326,
+        "y": 2,
+        "w": 320,
+        "h": 208
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 208
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 208
+      }
+    },
+    "crate-intact": {
+      "frame": {
+        "x": 650,
+        "y": 2,
+        "w": 320,
+        "h": 208
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 208
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 208
+      }
+    },
+    "door-damaged": {
+      "frame": {
+        "x": 974,
+        "y": 2,
+        "w": 320,
+        "h": 208
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 208
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 208
+      }
+    },
+    "door-destroyed": {
+      "frame": {
+        "x": 2,
+        "y": 214,
+        "w": 320,
+        "h": 208
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 208
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 208
+      }
+    },
+    "door-intact": {
+      "frame": {
+        "x": 326,
+        "y": 214,
+        "w": 320,
+        "h": 208
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 208
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 208
+      }
+    },
+    "guard-attack": {
+      "frame": {
+        "x": 650,
+        "y": 214,
+        "w": 201,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 201,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 201,
+        "h": 168
+      }
+    },
+    "guard-idle": {
+      "frame": {
+        "x": 974,
+        "y": 214,
+        "w": 170,
+        "h": 178
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 170,
+        "h": 178
+      },
+      "sourceSize": {
+        "w": 170,
+        "h": 178
+      }
+    },
+    "guard-walk": {
+      "frame": {
+        "x": 2,
+        "y": 426,
+        "w": 136,
+        "h": 188
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 136,
+        "h": 188
+      },
+      "sourceSize": {
+        "w": 136,
+        "h": 188
+      }
+    },
+    "jar-damaged": {
+      "frame": {
+        "x": 326,
+        "y": 426,
+        "w": 320,
+        "h": 208
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 208
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 208
+      }
+    },
+    "jar-destroyed": {
+      "frame": {
+        "x": 650,
+        "y": 426,
+        "w": 320,
+        "h": 208
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 208
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 208
+      }
+    },
+    "jar-intact": {
+      "frame": {
+        "x": 974,
+        "y": 426,
+        "w": 320,
+        "h": 208
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 208
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 208
+      }
+    },
+    "melee-attack": {
+      "frame": {
+        "x": 2,
+        "y": 638,
+        "w": 205,
+        "h": 159
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 205,
+        "h": 159
+      },
+      "sourceSize": {
+        "w": 205,
+        "h": 159
+      }
+    },
+    "player-attack": {
+      "frame": {
+        "x": 326,
+        "y": 638,
+        "w": 188,
+        "h": 166
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 188,
+        "h": 166
+      },
+      "sourceSize": {
+        "w": 188,
+        "h": 166
+      }
+    },
+    "player-idle": {
+      "frame": {
+        "x": 650,
+        "y": 638,
+        "w": 106,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 106,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 106,
+        "h": 184
+      }
+    },
+    "player-walk": {
+      "frame": {
+        "x": 974,
+        "y": 638,
+        "w": 116,
+        "h": 183
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 116,
+        "h": 183
+      },
+      "sourceSize": {
+        "w": 116,
+        "h": 183
+      }
+    },
+    "ranged-attack": {
+      "frame": {
+        "x": 2,
+        "y": 850,
+        "w": 144,
+        "h": 194
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 144,
+        "h": 194
+      },
+      "sourceSize": {
+        "w": 144,
+        "h": 194
+      }
+    },
+    "ranged-idle": {
+      "frame": {
+        "x": 326,
+        "y": 850,
+        "w": 143,
+        "h": 175
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 143,
+        "h": 175
+      },
+      "sourceSize": {
+        "w": 143,
+        "h": 175
+      }
+    }
+  },
+  "meta": {
+    "app": "Card185 approved supplemental art partial",
+    "version": "2.0",
+    "image": "card185-atlas.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1296,
+      "h": 1060
+    },
+    "scale": "1"
+  }
+}

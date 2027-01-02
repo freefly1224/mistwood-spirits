@@ -1,0 +1,736 @@
+{
+  "baselineManifestSHA": "45003a7e5c1f6b9021dc8073d58a9645e3548c6a33ab3a9049a2774a139749a4",
+  "baselineAtlasSHA": "a508803725effd293e8760f4a2e70140924eb6be38492378f865e1884a60adba",
+  "sources185": {
+    "character": {
+      "sha256": "84e47ce3b74ff3652ec4d0cfb70c83c25f4e150d80e4fc795315e27489ceca60",
+      "bytes": 463804
+    },
+    "fence": {
+      "sha256": "eab5e2ca7d97acb01aef4042cb43d1171ef7699e8e82c59dfc02ff4e5976dcb4",
+      "bytes": 662452
+    },
+    "terrain": {
+      "sha256": "33f4d693972ddfe18e1355d997131f282294798689c87ca41a3de495828fceba",
+      "bytes": 861313
+    }
+  },
+  "terrain": {
+    "version": "card185-orthographic-v02",
+    "variantCount": 12,
+    "bindings": {
+      "0": "old-void",
+      "1": "grass-one",
+      "2": "dirt",
+      "3": "water",
+      "4": "stone-horizontal",
+      "5": "grass-two",
+      "6": "gravel-dirt",
+      "7": "stone-vertical",
+      "8": "road-edge-N",
+      "9": "road-edge-S",
+      "10": "road-edge-W",
+      "11": "road-edge-E"
+    },
+    "physicalMapping": {
+      "0": 0,
+      "1": 1,
+      "2": 2,
+      "3": 3,
+      "4": 4,
+      "5": 1,
+      "6": 2,
+      "7": 4,
+      "8": 2,
+      "9": 2,
+      "10": 2,
+      "11": 2
+    },
+    "sha256": "7b5376b85fcb38d039c6044602e398e04abb836eb35fd405191bd1b4552fa02d",
+    "tileSize": 32,
+    "sourceSHA": "33f4d693972ddfe18e1355d997131f282294798689c87ca41a3de495828fceba",
+    "sourceCellsUsed": [
+      "grass-one",
+      "grass-two",
+      "dirt",
+      "gravel-dirt",
+      "water",
+      "stone-horizontal",
+      "stone-vertical",
+      "road-horizontal",
+      "road-vertical"
+    ],
+    "sourceCellsWithheld": {
+      "road-bend": "No one-tile road turns in broad ROAD; full mixed shape implies false internal edge.",
+      "road-cross": "No one-tile crossing; broad interior 1111 would repeat grassy holes.",
+      "shore-grass-horizontal": "Physical WATER entire 32px tile blocked; half-land graphic would mislead. High wrong-axis MAE.",
+      "shore-dirt-horizontal": "Same full blocked water mismatch.",
+      "shore-grass-vertical": "Same full blocked water mismatch.",
+      "stone-slab": "Looks walkable paving but existing TILE.WALL full blocked; preserve distinct masonry.",
+      "wood-fence": "No existing wood plank terrain/crossing geometry assigned; do not invent bridge."
+    },
+    "note": "Direct orthographic source crops, no isometric rectification, no repaint/flip. Road edges are square single-edge subcrops only where actual adjacent ground exists. A connected physical WALL component uses one stone orientation; only filled taller-than-wide components use vertical stone, preventing wrong-orientation corner seams. All 16 source tiles separately audited."
+  },
+  "frames": {
+    "player-idle": {
+      "origin": [
+        0.4811320754716981,
+        0.9565217391304348
+      ],
+      "width": 106,
+      "height": 184,
+      "anchor": [
+        51,
+        176
+      ],
+      "bbox": [
+        2,
+        2,
+        104,
+        182
+      ],
+      "scale": 0.26666667,
+      "source": "character",
+      "sha256": "12a2bffdd8803e081dd26174ed83ea779c73ac7ebb694cec3b7fa1847d0d6ff7"
+    },
+    "melee-attack": {
+      "origin": [
+        0.4146341463414634,
+        0.9748427672955975
+      ],
+      "width": 205,
+      "height": 159,
+      "anchor": [
+        85,
+        155
+      ],
+      "bbox": [
+        2,
+        2,
+        203,
+        157
+      ],
+      "scale": 0.26666667,
+      "source": "character",
+      "sha256": "2da4c0548bb032733e3fdb7167893c03935c867788573adf2cf8467cf4fd5aa1"
+    },
+    "guard-idle": {
+      "origin": [
+        0.5529411764705883,
+        0.9550561797752809
+      ],
+      "width": 170,
+      "height": 178,
+      "anchor": [
+        94,
+        170
+      ],
+      "bbox": [
+        2,
+        2,
+        168,
+        176
+      ],
+      "scale": 0.26666667,
+      "source": "character",
+      "sha256": "ab2bf6563c09137864d6acf25a97e27a01b4ea30cb278db510a2afb3395e6d22"
+    },
+    "guard-attack": {
+      "origin": [
+        0.572139303482587,
+        0.9642857142857143
+      ],
+      "width": 201,
+      "height": 168,
+      "anchor": [
+        115,
+        162
+      ],
+      "bbox": [
+        2,
+        2,
+        199,
+        166
+      ],
+      "scale": 0.26666667,
+      "source": "character",
+      "sha256": "de7aaf5a4f44454726f21e626979033d70102a913bbaf81c989d00dbd22bbfd9"
+    },
+    "ranged-idle": {
+      "origin": [
+        0.43356643356643354,
+        0.9542857142857143
+      ],
+      "width": 143,
+      "height": 175,
+      "anchor": [
+        62,
+        167
+      ],
+      "bbox": [
+        2,
+        2,
+        141,
+        173
+      ],
+      "scale": 0.26666667,
+      "source": "character",
+      "sha256": "ac374eb07311c64ba6797e0be8ae44c012aac6380d42aed0387d4003094a2783"
+    },
+    "ranged-attack": {
+      "origin": [
+        0.3888888888888889,
+        0.9587628865979382
+      ],
+      "width": 144,
+      "height": 194,
+      "anchor": [
+        56,
+        186
+      ],
+      "bbox": [
+        2,
+        2,
+        142,
+        192
+      ],
+      "scale": 0.26666667,
+      "source": "character",
+      "sha256": "44989fa158361a57844cfe1b6a9789dd9ee7f12d0bf1928a9c63abae893656fc"
+    },
+    "crate-intact": {
+      "origin": [
+        0.5,
+        0.9615384615384616
+      ],
+      "width": 320,
+      "height": 208,
+      "anchor": [
+        160,
+        200
+      ],
+      "bbox": [
+        70,
+        32,
+        249,
+        200
+      ],
+      "scale": 0.17597765,
+      "source": "objects",
+      "sha256": "55d4e363d011f17066079918cd1bbd60ce03d7b78e524168bc74e3353f1bceff"
+    },
+    "crate-damaged": {
+      "origin": [
+        0.5,
+        0.9615384615384616
+      ],
+      "width": 320,
+      "height": 208,
+      "anchor": [
+        160,
+        200
+      ],
+      "bbox": [
+        70,
+        35,
+        262,
+        200
+      ],
+      "scale": 0.17597765,
+      "source": "objects",
+      "sha256": "335c6e39cc31e5a35a1e27cf2b55acfbc1681a818ab49016ff4a8a3f9aa1ad52"
+    },
+    "crate-destroyed": {
+      "origin": [
+        0.5,
+        0.9615384615384616
+      ],
+      "width": 320,
+      "height": 208,
+      "anchor": [
+        160,
+        200
+      ],
+      "bbox": [
+        23,
+        81,
+        295,
+        200
+      ],
+      "scale": 0.17597765,
+      "source": "objects",
+      "sha256": "cb49ffa386c587a93fdc3b6b1403eb5c5059dd6ce8b35ea8a009c6e67f7942b9"
+    },
+    "jar-intact": {
+      "origin": [
+        0.5,
+        0.9615384615384616
+      ],
+      "width": 320,
+      "height": 208,
+      "anchor": [
+        160,
+        200
+      ],
+      "bbox": [
+        92,
+        32,
+        227,
+        200
+      ],
+      "scale": 0.23333333,
+      "source": "objects",
+      "sha256": "232abbaece6854f5a0d8e80c819f07f00c19dbe2fbc1e0204862a9d18b9472bc"
+    },
+    "jar-damaged": {
+      "origin": [
+        0.5,
+        0.9615384615384616
+      ],
+      "width": 320,
+      "height": 208,
+      "anchor": [
+        160,
+        200
+      ],
+      "bbox": [
+        86,
+        29,
+        240,
+        200
+      ],
+      "scale": 0.23333333,
+      "source": "objects",
+      "sha256": "b8aa14e8de462eefa30b30a7d8d5d2fa624bc3b5a78ce54882f4983eac4db1f4"
+    },
+    "jar-destroyed": {
+      "origin": [
+        0.5,
+        0.9615384615384616
+      ],
+      "width": 320,
+      "height": 208,
+      "anchor": [
+        160,
+        200
+      ],
+      "bbox": [
+        35,
+        60,
+        292,
+        200
+      ],
+      "scale": 0.23333333,
+      "source": "objects",
+      "sha256": "37e1398ea086e1d010f28e8b43194eda22b2721ea43e3d9b0221220ab1c7e77a"
+    },
+    "door-intact": {
+      "origin": [
+        0.5,
+        0.9615384615384616
+      ],
+      "width": 320,
+      "height": 208,
+      "anchor": [
+        160,
+        200
+      ],
+      "bbox": [
+        75,
+        30,
+        246,
+        200
+      ],
+      "scale": 0.17192982,
+      "source": "objects",
+      "sha256": "2a8f0598de35240e59aa37c0870b68e93acb0e8e940a7c928a0cd6943d2bc280"
+    },
+    "door-damaged": {
+      "origin": [
+        0.5,
+        0.9615384615384616
+      ],
+      "width": 320,
+      "height": 208,
+      "anchor": [
+        160,
+        200
+      ],
+      "bbox": [
+        55,
+        18,
+        267,
+        200
+      ],
+      "scale": 0.17192982,
+      "source": "objects",
+      "sha256": "2226b1f03c9d70e69d709ec4974d156fafbf2ed8c19ec15344f221c3e71dba07"
+    },
+    "door-destroyed": {
+      "origin": [
+        0.5,
+        0.9615384615384616
+      ],
+      "width": 320,
+      "height": 208,
+      "anchor": [
+        160,
+        200
+      ],
+      "bbox": [
+        20,
+        66,
+        301,
+        200
+      ],
+      "scale": 0.17192982,
+      "source": "objects",
+      "sha256": "ee1b747556a9dfdea76e4207c598dcc84c83bd0f5f79b6b62f431bb1149b50ca"
+    },
+    "player-walk": {
+      "origin": [
+        0.5344827586206896,
+        0.9562841530054644
+      ],
+      "width": 116,
+      "height": 183,
+      "anchor": [
+        62,
+        175
+      ],
+      "bbox": [
+        2,
+        2,
+        114,
+        181
+      ],
+      "scale": 0.26666667,
+      "source": "card185-character",
+      "sha256": "d0fa7014a73f07e4fc7955317b54e62eb084229854d0198d8937ab6e46ffab67",
+      "sourceAnchor": [
+        433,
+        196
+      ],
+      "sourceRect": [
+        288,
+        0,
+        288,
+        216
+      ],
+      "cropRect": [
+        83,
+        21,
+        116,
+        183
+      ],
+      "alignment": {
+        "priorFrame": "player-idle",
+        "priorFrameSHA": "12a2bffdd8803e081dd26174ed83ea779c73ac7ebb694cec3b7fa1847d0d6ff7",
+        "priorSourceAnchor": [
+          208,
+          192
+        ],
+        "priorHeelLowY": 198,
+        "priorFeetCentersX": [
+          182,
+          234
+        ],
+        "measuredFeetCentersX": [
+          122,
+          168
+        ],
+        "measuredHeelLowY": 202,
+        "measuredHead": [
+          155,
+          45
+        ],
+        "measuredBelt": [
+          147,
+          105
+        ],
+        "measurementToleranceSourcePixels": 2,
+        "referenceScale": 0.26666667,
+        "newAnchorInCell": [
+          145,
+          196
+        ],
+        "landmarkMovement": {
+          "head": {
+            "oldOffset": [
+              8,
+              -149
+            ],
+            "newOffset": [
+              10,
+              -151
+            ],
+            "deltaSourcePixels": [
+              2,
+              -2
+            ],
+            "deltaWorldPixels": [
+              0.5333,
+              -0.5333
+            ]
+          },
+          "belt": {
+            "oldOffset": [
+              1,
+              -89
+            ],
+            "newOffset": [
+              2,
+              -91
+            ],
+            "deltaSourcePixels": [
+              1,
+              -2
+            ],
+            "deltaWorldPixels": [
+              0.2667,
+              -0.5333
+            ]
+          }
+        }
+      }
+    },
+    "player-attack": {
+      "origin": [
+        0.2978723404255319,
+        0.9457831325301205
+      ],
+      "width": 188,
+      "height": 166,
+      "anchor": [
+        56,
+        157
+      ],
+      "bbox": [
+        2,
+        2,
+        186,
+        164
+      ],
+      "scale": 0.26666667,
+      "source": "card185-character",
+      "sha256": "409c95e113a8acb56820fd530282c69be7903fd56fe31b817ed9fd8de577c5eb",
+      "sourceAnchor": [
+        707,
+        194
+      ],
+      "sourceRect": [
+        576,
+        0,
+        288,
+        216
+      ],
+      "cropRect": [
+        75,
+        37,
+        188,
+        166
+      ],
+      "alignment": {
+        "priorFrame": "player-idle",
+        "priorFrameSHA": "12a2bffdd8803e081dd26174ed83ea779c73ac7ebb694cec3b7fa1847d0d6ff7",
+        "priorSourceAnchor": [
+          208,
+          192
+        ],
+        "priorHeelLowY": 198,
+        "priorFeetCentersX": [
+          182,
+          234
+        ],
+        "measuredFeetCentersX": [
+          86,
+          176
+        ],
+        "measuredHeelLowY": 200,
+        "measuredHead": [
+          160,
+          63
+        ],
+        "measuredBelt": [
+          130,
+          116
+        ],
+        "measurementToleranceSourcePixels": 2,
+        "referenceScale": 0.26666667,
+        "newAnchorInCell": [
+          131,
+          194
+        ],
+        "landmarkMovement": {
+          "head": {
+            "oldOffset": [
+              8,
+              -149
+            ],
+            "newOffset": [
+              29,
+              -131
+            ],
+            "deltaSourcePixels": [
+              21,
+              18
+            ],
+            "deltaWorldPixels": [
+              5.6,
+              4.8
+            ]
+          },
+          "belt": {
+            "oldOffset": [
+              1,
+              -89
+            ],
+            "newOffset": [
+              -1,
+              -78
+            ],
+            "deltaSourcePixels": [
+              -2,
+              11
+            ],
+            "deltaWorldPixels": [
+              -0.5333,
+              2.9333
+            ]
+          }
+        }
+      }
+    },
+    "guard-walk": {
+      "origin": [
+        0.47794117647058826,
+        0.9574468085106383
+      ],
+      "width": 136,
+      "height": 188,
+      "anchor": [
+        65,
+        180
+      ],
+      "bbox": [
+        2,
+        2,
+        134,
+        186
+      ],
+      "scale": 0.26666667,
+      "source": "card185-character",
+      "sha256": "5cc3767cc8dc8135af69410d61b9e8fbabe461937bba464429eef51e037dba52",
+      "sourceAnchor": [
+        429,
+        628
+      ],
+      "sourceRect": [
+        288,
+        432,
+        288,
+        216
+      ],
+      "cropRect": [
+        76,
+        16,
+        136,
+        188
+      ],
+      "alignment": {
+        "priorFrame": "guard-idle",
+        "priorFrameSHA": "ab2bf6563c09137864d6acf25a97e27a01b4ea30cb278db510a2afb3395e6d22",
+        "priorSourceAnchor": [
+          208,
+          192
+        ],
+        "priorHeelLowY": 198,
+        "priorFeetCentersX": [
+          170,
+          248
+        ],
+        "measuredFeetCentersX": [
+          121,
+          161
+        ],
+        "measuredHeelLowY": 202,
+        "measuredHead": [
+          148,
+          50
+        ],
+        "measuredBelt": [
+          143,
+          109
+        ],
+        "measurementToleranceSourcePixels": 2,
+        "referenceScale": 0.26666667,
+        "newAnchorInCell": [
+          141,
+          196
+        ],
+        "landmarkMovement": {
+          "head": {
+            "oldOffset": [
+              7,
+              -140
+            ],
+            "newOffset": [
+              7,
+              -146
+            ],
+            "deltaSourcePixels": [
+              0,
+              -6
+            ],
+            "deltaWorldPixels": [
+              0.0,
+              -1.6
+            ]
+          },
+          "belt": {
+            "oldOffset": [
+              1,
+              -79
+            ],
+            "newOffset": [
+              2,
+              -87
+            ],
+            "deltaSourcePixels": [
+              1,
+              -8
+            ],
+            "deltaWorldPixels": [
+              0.2667,
+              -2.1333
+            ]
+          }
+        }
+      }
+    }
+  },
+  "rejected": {
+    "melee-idle": "handle/loop vanishes in basic alpha key; dark-key leaves heavy source magenta edge, lamp glow cannot be separated from substrate",
+    "melee-walk": "same handle and glow inseparability; do not introduce a disconnected lamp",
+    "ranged-walk": "fine bowstring visible in source disappears in standard alpha key; dark-key leaves prominent pink-purple string",
+    "fence-intact": "Card185 vertical source orientation is closer, but baked magenta reference grid crosses bamboo/mud and source pink matte remains; withheld pending clean transparent original.",
+    "fence-damaged": "Card185 vertical source orientation is closer, but baked magenta reference grid crosses bamboo/mud and source pink matte remains; withheld pending clean transparent original.",
+    "fence-destroyed": "Card185 vertical source orientation is closer, but baked magenta reference grid crosses bamboo/mud and source pink matte remains; withheld pending clean transparent original."
+  },
+  "atlasSHA256": "8b50d35cf92283fce5654b91699d423b4e4a5a0fdc574a4bc031d880865ce138",
+  "atlasMetadataSHA256": "865e65b68dfb2b6057912a76d3e2a125c0e5f18d5299ce30dd552507318abaad",
+  "atlasSize": [
+    1296,
+    1060
+  ],
+  "runtimeAccepted": 18,
+  "previousAcceptedPreserved": 15,
+  "supplementAccepted": [
+    "player-walk",
+    "player-attack",
+    "guard-walk"
+  ],
+  "supplementMetaSHA": "8f639ac54af13c8fca793ae16abaa89ca51abf10c8434cc992e76b76901b7a76",
+  "fenceMetaSHA": "9262c0561e9d75dfc91b08a9e794311e7ff5a8c7c3eb0637e6b90148804ef99b",
+  "noNewArt": true
+}

@@ -1,0 +1,96 @@
+{
+  "edition": "A5_VS_CARD207_PRESENTATION_TRIAL",
+  "version": "A5-ink-closeup-card207-trial-v02",
+  "engine": "3.90.0",
+  "license": "MIT",
+  "fixtureOnly": true,
+  "contentReady": true,
+  "contentApproval": "Cards 171 / 174",
+  "contentSourceSha256": "e19c39d827782629b426c3f8981e5fc933ef6036ce23e9f0ff9454341c7a8c8d",
+  "assets": [
+    {
+      "path": "a5.js",
+      "bytes": 213138,
+      "gzipBytes": 69789,
+      "sha256": "0f663faeb2e01985b122edf8ce90afd0ad29776f80ad4b93bbb8aff0ab791e5b"
+    },
+    {
+      "path": "assets/atlas.json",
+      "bytes": 3179,
+      "gzipBytes": 381,
+      "sha256": "d59bb760dd033dafc27ea7e37fa3ed03ca839822178f8163ce6a712c1205a7e4"
+    },
+    {
+      "path": "assets/atlas.png",
+      "bytes": 1889,
+      "gzipBytes": 1087,
+      "sha256": "bd70ca3b30303fc37d10c257337d2f3d0e07518af8900b77e8a7d8c5a9290f5e"
+    },
+    {
+      "path": "assets/card185-atlas.json",
+      "bytes": 7794,
+      "gzipBytes": 702,
+      "sha256": "d93d3c42f0d310b8b0953adb4fc69cef17a8901ca8740daae52e244beced9782"
+    },
+    {
+      "path": "assets/card185-atlas.png",
+      "bytes": 1929971,
+      "gzipBytes": 1925752,
+      "sha256": "215968965cea0e56fc1dfddd63801424898bc4339356e181f096601112bd014d"
+    },
+    {
+      "path": "assets/card185-manifest.json",
+      "bytes": 25961,
+      "gzipBytes": 5765,
+      "sha256": "96dd69d6c2665842847af620d71ef48377df0be2594c004b35029bdf95820f3b"
+    },
+    {
+      "path": "assets/card185-terrain.png",
+      "bytes": 24477,
+      "gzipBytes": 24505,
+      "sha256": "7b5376b85fcb38d039c6044602e398e04abb836eb35fd405191bd1b4552fa02d"
+    },
+    {
+      "path": "assets/lu-xingzhou.jpg",
+      "bytes": 656422,
+      "gzipBytes": 641553,
+      "sha256": "91e8d595644ed045418850a1b4a7774cf34d6f186bfcae6427afd4c34395220d"
+    },
+    {
+      "path": "assets/manifest.json",
+      "bytes": 888,
+      "gzipBytes": 363,
+      "sha256": "9e2cf37132d6eb0863be70b321dd83639d23750541d08f211038f296df94d66a"
+    },
+    {
+      "path": "assets/terrain.png",
+      "bytes": 780,
+      "gzipBytes": 803,
+      "sha256": "4f32e4e35bf07fbb506ff5ffb0a1bf1996e2aa21e0862c31ec07b20fc0c89661"
+    },
+    {
+      "path": "content/approved-v01.json",
+      "bytes": 73687,
+      "gzipBytes": 14247,
+      "sha256": "e19c39d827782629b426c3f8981e5fc933ef6036ce23e9f0ff9454341c7a8c8d"
+    },
+    {
+      "path": "index.html",
+      "bytes": 20718,
+      "gzipBytes": 6528,
+      "sha256": "381569b43ca9b73744b2e03da75aaa433ba26db1c1528e5ebd1b4b63fe6f6a07"
+    },
+    {
+      "path": "vendor/LICENSE.md",
+      "bytes": 1120,
+      "gzipBytes": 689,
+      "sha256": "080f3d5539e766bb556df5b8e86c4f5d581ece35c692b80956ca352b84d29134"
+    },
+    {
+      "path": "vendor/phaser.min.js",
+      "bytes": 1196122,
+      "gzipBytes": 316203,
+      "sha256": "e92ddef111ba42e92d316979c732311757093688ea1810591cb7aa2858eba7a7"
+    }
+  ]
+}

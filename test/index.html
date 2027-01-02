@@ -2113,6 +2113,7 @@ window.MistwoodB=(()=>{
    if(typeof id!=='string'||!/^[a-z0-9_-]{1,80}$/i.test(id))return null;
    const data=clean(s.challenge),key=r.stageId+':'+r.difficulty+':survive';
    if(data.receipts.includes(id))return {duplicate:true,key,record:data.records[key],saved:true};
+   const first=!Object.entries(data.records).some(([k,v])=>k.startsWith(r.stageId+':')&&v.wins>0);
    const prev=data.records[key]||{runs:0,wins:0,bestSec:0,routes:0};
    const won=g.state==='win'&&g.time+1e-7>=r.limit;
    const lit=won&&r.stageId==='stage-01'&&routeComplete(g);
@@ -2123,7 +2124,7 @@ window.MistwoodB=(()=>{
    s.challenge=clean(data);
    // C metadata only; still no main story rewards, clears, pity or rescue credit.
    if(g.cAlbum)MistwoodC.recordRun(s,g,{rescueSeen:g.cRescueSeen});
-   const dResult=window.MistwoodD?.settleChallenge(s,g,won,lit);
+   const dResult=window.MistwoodD?.settleChallenge(s,g,won,lit,first);
    let saved=false;try{saved=commit()===true}catch{}
    const result={key,record,won,lit,saved};if(dResult)result.d=dResult;if(titlesBefore)result.newTitles=s.collection.titles.unlocked.filter(id=>!titlesBefore.includes(id));settlements.set(g,result);return result;
  }
@@ -2263,7 +2264,7 @@ window.P1Rewards=(()=>{
     grant(p,stage.fixed,'fixed',out);
     if(previous<C.minPriorWins)return out; // per-stage prior clears; first clear still guarantees reward, no reroll
     for(const pool of stage.pools){
-      if(p.entitlements.includes(pool.reward))continue;
+      if(p.entitlements.includes(pool.reward)||window.MistwoodD?.ownsRare?.(s,{'drop-01':'rare-lei','drop-02':'rare-wu','drop-03':'rare-sj'}[pool.reward]))continue;
       const attempt=Math.min(pool.pity,(p.pity[pool.id]||0)+1);
       if(attempt>=pool.pity||rng()<pool.chance){grant(p,pool.reward,attempt>=pool.pity?'pity':'drop',out);p.pity[pool.id]=0;}
       else p.pity[pool.id]=attempt;
@@ -2271,17 +2272,19 @@ window.P1Rewards=(()=>{
     return out;
   }
   const labels={fixed:'首通固定',achievement:'成就解鎖',drop:'重刷掉落',pity:'重刷保底'};
-  function slotLabel(k){return (C.slots.find(s=>s.id===k)?.kind==='item'?'道具':'角色')+'欄位 '+k}
-  function summary(out){return out?.length?'<p><b>取得測試紀錄</b><br>'+out.map(x=>labels[x.source]+'：'+slotLabel(x.id)).join('<br>')+'<br><small>正式角色與道具尚待接入。</small></p>':''}
+  const names={'fixed-01':'呼嚕熊（夥伴相簿）','drop-01':'雷咚咚','drop-02':'霧嘟嘟','drop-03':'石捲捲'};
+  function slotLabel(k){return names[k]||('尚未定版取得欄位 '+k)}
+  const acquired=(s,k)=>s.p1.entitlements.includes(k)||window.MistwoodD?.ownsRare?.(s,{'drop-01':'rare-lei','drop-02':'rare-wu','drop-03':'rare-sj'}[k])===true;
+  function summary(out){return out?.length?'<p><b>取得測試紀錄</b><br>'+out.map(x=>labels[x.source]+'：'+slotLabel(x.id)).join('<br>')+'<br><small>已定版角色收入相簿；其他欄位保留原紀錄。</small></p>':''}
   function view(s){
     const p=ensure(s),rows=[];
-    const row=(name,slot,detail)=>'<div class="jItem"><b>'+name+'</b><div>'+slotLabel(slot)+' · '+(p.entitlements.includes(slot)?'已取得':'未取得')+'</div><small>'+detail+'</small></div>';
+    const row=(name,slot,detail)=>'<div class="jItem"><b>'+name+'</b><div>'+slotLabel(slot)+' · '+(acquired(s,slot)?'已取得':'未取得')+'</div><small>'+detail+'</small></div>';
     for(const [i,stage] of C.stages.entries()){
       rows.push(row('第 '+(i+1)+' 關 · 首次通關',stage.fixed,'通關固定取得一次。'));
-      for(const pool of stage.pools)rows.push(row('第 '+(i+1)+' 關 · 重刷',pool.reward,p.entitlements.includes(pool.reward)?'已取得，不重複掉落。':'首通後每次勝利 '+(pool.chance*100).toFixed(1)+'%（測試） · 距保底 '+Math.max(1,pool.pity-(p.pity[pool.id]||0))+' 次'));
+      for(const pool of stage.pools)rows.push(row('第 '+(i+1)+' 關 · 重刷',pool.reward,acquired(s,pool.reward)?'已取得，不重複掉落。':'首通後每次勝利 '+(pool.chance*100).toFixed(1)+'% · 距保底 '+Math.max(1,pool.pity-(p.pity[pool.id]||0))+' 次'));
     }
     for(const a of C.achievements){const badge=window.Journal.badges.find(b=>b.key===a.badge);rows.push(row('成就 · '+(badge?.name||a.badge),a.reward,badge?.desc||'等待正式成就內容'));}
-    return '<p class="jHelp">取得欄位與機率皆為測試佔位；現在不開放新角色出戰、不誤發現有角色。</p><div class="jItems">'+rows.join('')+'</div>';
+    return '<p class="jHelp">已定版異色可出戰，也可由月露探索取得。其他尚未定版取得欄位僅保留歷史紀錄。</p><div class="jItems">'+rows.join('')+'</div>';
   }
   return Object.freeze({clean,ensure,syncAchievements,settle,view,summary});
 })();
@@ -2297,18 +2300,32 @@ window.MistwoodC=(()=>{
   {id:'friend-01',slot:0,name:'松咚咚',hint:'開局夥伴・燈火系',secret:'燈火彈命中後會爆開。'},
   {id:'friend-02',slot:1,name:'雨嘟嘟',hint:'開局夥伴・雨系',secret:'冰流能穿過敵人並使牠們變慢。'},
   {id:'friend-03',slot:2,name:'捲捲芽',hint:'開局夥伴・芽系',secret:'飛葉會追蹤目標。'},
-  {id:'friend-10',slot:9,name:'小霧鼠',hint:'累計救援 3 次後加入',secret:'招式可以進化，牠的既有外形保持不變。'}
+  {id:'friend-10',slot:9,name:'小霧鼠',hint:'累計救援 3 次後加入',secret:'招式可以進化，牠的既有外形保持不變。'},
+  {id:'rare-lei',slot:12,line:'LEI',family:0,reward:'drop-01',name:'雷咚咚',hint:'第一關重刷或草叢探索',secret:'松咚咚線異色，招式與數值沿用原族。'},
+  {id:'rare-wu',slot:13,line:'WU',family:1,reward:'drop-02',name:'霧嘟嘟',hint:'第二關重刷或草叢探索',secret:'雨嘟嘟線異色，招式與數值沿用原族。'},
+  {id:'rare-sj',slot:14,line:'SJ',family:2,reward:'drop-03',name:'石捲捲',hint:'第三關重刷或草叢探索',secret:'捲捲芽線異色，招式與數值沿用原族。'},
+  {id:'friend-bear',slot:15,displayOnly:true,reward:'fixed-01',name:'呼嚕熊',hint:'第一關首通固定取得',secret:'第一關的朋友，目前只在相簿展示。'}
  ].map(Object.freeze));
  const friend=id=>friends.find(f=>f.id===id);
  const bySlot=slot=>friends.find(f=>f.slot===slot);
- const owned=(s,id)=>!!friend(id)&&(friend(id).slot!==9||s.rescues>=3);
+ const owned=(s,id)=>{
+  const f=friend(id);if(!f)return false;
+  if(f.line)return s.p1?.entitlements?.includes(f.reward)===true||s.economy?.rareOwned?.includes(f.id)===true;
+  if(f.displayOnly)return s.p1?.entitlements?.includes(f.reward)===true||(s.p1?.clears?.['stage-01']||0)>0;
+  return f.slot!==9||s.rescues>=3;
+ };
+ const coreOwned=s=>['friend-01','friend-02','friend-03','friend-10'].every(id=>owned(s,id));
+ const selectable=(s,f)=>!!f&&!f.displayOnly&&owned(s,f.id);
+ const chosenSlot=s=>{const f=friend(s?.appearance);return f?.line&&selectable(s,f)&&s.chosen===f.family?f.slot:s.chosen};
+ const rareGrantReady=(id,friendId,slot)=>{const f=friend(friendId);return !!f?.line&&f.id===id&&f.slot===slot};
+ const viaPlay=(s,id)=>{const f=friend(id);return !!f?.line&&s.p1?.entitlements?.includes(f.reward)===true};
  const formNames=Object.freeze(['初始','第一階進化','第二階進化','超級進化']);
  // These are real awarded starter companions and the existing rescue companion.
  // Unmapped P1 entitlements and imported pictures are never invented as friends.
  const countOwned=s=>friends.filter(f=>owned(s,f.id)).length;
  // Only repeatable story income; gifts, achievement bonuses, purchases and challenge
  // payouts are not multiplied. At four verified friends, at most +5%, rounded down.
- const rate=s=>countOwned(s)===friends.length?.05:0;
+ const rate=s=>coreOwned(s)?.05:0;
  const stars=(s,g,base)=>g?.cAlbum===true&&g.runSpec?.mode!=='challenge'&&Number.isSafeInteger(base)&&base>=0?Math.floor(base*rate(s)):0;
  const slots=Object.freeze(['back','chest','head']);
  // Preview-only neutral anchor sample. Actual character art/compatible four-form
@@ -2329,7 +2346,7 @@ window.MistwoodC=(()=>{
   {id:'challenge-route',group:'挑戰',name:'兩燈引路',desc:'第一關挑戰完成亮路並成功',ok:s=>Object.entries(s.challenge?.records||{}).some(([k,r])=>k.startsWith('stage-01:')&&r.routes>=1)},
   {id:'badge-first',group:'闖關',name:'初次探險',desc:'達成林間初試成就',ok:s=>s.journal?.earned?.first===true},
   {id:'badge-ghost',group:'闖關',name:'穿霧無痕',desc:'達成穿霧無痕成就',ok:s=>s.journal?.earned?.ghost===true},
-  {id:'album-4',group:'收集',name:'朋友滿座',desc:'實際擁有目前四位朋友',ok:s=>countOwned(s)===friends.length},
+  {id:'album-4',group:'收集',name:'朋友滿座',desc:'實際擁有目前四位朋友',ok:s=>coreOwned(s)},
   {id:'album-secret',group:'收集',name:'相簿有光',desc:'首次解開一位朋友的小祕密',ok:s=>Object.keys(s.collection?.wins||{}).length>0},
   {id:'workshop-5',group:'工坊',name:'星砂巧手',desc:'任一工坊強化達 5 級',ok:s=>s.boosts?.includes(5)},
   {id:'workshop-wear',group:'工坊',name:'衣櫃收藏家',desc:'首次穿戴一件已取得且核准的相容外觀',ok:s=>(s.collection?.wardrobe?.worn||[]).length>0},
@@ -2439,7 +2456,7 @@ window.MistwoodC=(()=>{
   for(const l of layersToDraw.filter(l=>l.slot!=='back'))layerDraw(c,l,0,0,w,h);
   canvas.style.imageRendering=source.width>88?'auto':'pixelated';
  }
- return Object.freeze({friends,friend,bySlot,owned,countOwned,formNames,rate,stars,slots,art,getOffer,completeLayers,compatible,
+ return Object.freeze({friends,friend,bySlot,owned,selectable,chosenSlot,rareGrantReady,viaPlay,countOwned,formNames,rate,stars,slots,art,getOffer,completeLayers,compatible,
   titleDefs,title,titleGroups,empty,clean,ensure,sync,recordRun,stage,start,event,selectTitle,tryEquip,layers,layerDraw,compose});
 })();
 
@@ -2827,6 +2844,7 @@ window.MistwoodD=(()=>{
   (e.kind==='shield'&&exact(e,['kind','uses'])&&e.uses===1)||
   (e.kind==='heal'&&exact(e,['kind','fraction','trigger','atFraction'])&&Number.isFinite(e.fraction)&&e.fraction>0&&e.fraction<=.30&&e.trigger==='after-hit'&&Number.isFinite(e.atFraction)&&e.atFraction>0&&e.atFraction<1));
  const validRoute=r=>obj(r)&&(
+  (r.type==='p1'&&exact(r,['type','key'])&&id(r.key))||
   (r.type==='achievement'&&exact(r,['type','key'])&&id(r.key))||
   (r.type==='challenge'&&exact(r,['type','stage','requireRoute'])&&stages.includes(r.stage)&&typeof r.requireRoute==='boolean'&&(!r.requireRoute||r.stage==='stage-01')));
  function create(raw,adapters={}){
@@ -2834,8 +2852,8 @@ window.MistwoodD=(()=>{
   // Tang remain absent rather than using default item prices or award amounts.
   const cfg=frozen(copy(raw)),allowed=r=>r.approved===true&&id(r.id)&&typeof r.label==='string'&&r.label.length>0&&r.label.length<=80;
   const list=(arr,validate)=>{requireOK(Array.isArray(arr)&&arr.length<=200&&new Set(arr.map(v=>v.id)).size===arr.length&&arr.every(validate));return arr};
-  const items=list(cfg.items,r=>allowed(r)&&integer(r.price,1)&&integer(r.purchaseQuantity,1)&&integer(r.drawQuantity,1)&&integer(r.drawWeight,1,1000000)&&validEffect(r.effect));
-  const rare=list(cfg.rare,r=>allowed(r)&&id(r.friendId)&&integer(r.slot,0,9)&&integer(r.drawWeight,1,1000000)&&validRoute(r.route));
+  const items=list(cfg.items,r=>allowed(r)&&integer(r.price,1)&&integer(r.purchaseQuantity,1)&&((integer(r.drawQuantity,1)&&integer(r.drawWeight,1,1000000))||(r.drawQuantity===null&&r.drawWeight===null))&&validEffect(r.effect));
+  const rare=list(cfg.rare,r=>allowed(r)&&id(r.friendId)&&integer(r.slot,0,14)&&integer(r.drawWeight,1,1000000)&&validRoute(r.route));
   const cosmetics=list(cfg.cosmetics,r=>allowed(r)&&['regular','rare'].includes(r.category)&&integer(r.price,1)&&r.currency===(r.category==='regular'?'stars':'moon'));
   const challengeAwards=list(cfg.challengeAwards,r=>allowed(r)&&stages.includes(r.stage)&&integer(r.amount,1)&&typeof r.once==='boolean'&&typeof r.requireRoute==='boolean'&&(!r.requireRoute||r.stage==='stage-01'));
   const achievementAwards=list(cfg.achievementAwards,r=>allowed(r)&&id(r.badge)&&integer(r.amount,1));
@@ -2846,7 +2864,7 @@ window.MistwoodD=(()=>{
   const playable=r=>!!r&&adapters.rareReady?.(r)===true;
   // Do NOT charge if even one advertised tier cannot be supplied. A rare
   // must have a verified playable identity and a challenge/achievement path.
-  const drawReady=()=>rare.length>0&&rare.every(playable)&&items.length>0&&cfg.starPolicy==='uniform-integer';
+  const drawReady=()=>rare.length>0&&rare.every(playable)&&items.length>0&&items.every(i=>integer(i.drawWeight,1,1000000)&&integer(i.drawQuantity,1))&&cfg.starPolicy==='uniform-integer';
   const empty=()=>({version:1,moon:0,misses:0,inventory:{},rareOwned:[],claims:[],reservation:null});
   const claimIds=[...challengeAwards.filter(x=>x.once),...achievementAwards].map(x=>x.id);
   function clean(input){
@@ -2864,7 +2882,7 @@ window.MistwoodD=(()=>{
    return out;
   }
   const wallet=s=>{const d=clean(s?.economy);return Object.freeze({moon:d.moon,misses:d.misses,stars:s.bank,inventory:frozen(copy(d.inventory)),rareOwned:Object.freeze(d.rareOwned.slice()),reservation:d.reservation?Object.freeze({...d.reservation}):null})};
-  const ownsRare=(s,k)=>clean(s.economy).rareOwned.includes(k);
+  const ownsRare=(s,k)=>!!getRare(k)&&(clean(s.economy).rareOwned.includes(k)||adapters.rareOwned?.(s,k)===true);
   function add(o,k,n){const next=(o[k]||0)+n;requireOK(integer(next,1));o[k]=next}
   function sub(o,k,n){requireOK(integer(n,1)&&(o[k]||0)>=n);o[k]-=n;if(o[k]===0)delete o[k]}
   const balance=(s,n)=>{requireOK(integer(s)&&integer(n,0)&&s>=n);return s-n};
@@ -2877,7 +2895,7 @@ window.MistwoodD=(()=>{
    let oldD=s.economy,oldBank=s.bank,oldCollection=s.collection,staged;
    try{
     requireOK(integer(s.bank));
-    staged={economy:clean(s.economy),bank:s.bank,collection:s.collection===undefined?undefined:copy(s.collection)};
+    staged={economy:clean(s.economy),bank:s.bank,p1:s.p1,collection:s.collection===undefined?undefined:copy(s.collection)};
     const result=change(staged);
     staged.economy=clean(staged.economy);requireOK(integer(staged.bank));
     s.economy=staged.economy;s.bank=staged.bank;
@@ -2891,7 +2909,7 @@ window.MistwoodD=(()=>{
    }
   }
   const issued=new WeakMap(),previewed=new WeakMap(),leases=new WeakMap(),activeLeases=new WeakMap(),settledRuns=new WeakSet();
-  function snapshot(s){return JSON.stringify([s.bank,clean(s.economy),s.collection?.wardrobe?.owned||[]])}
+  function snapshot(s){return JSON.stringify([s.bank,clean(s.economy),s.collection?.wardrobe?.owned||[],s.p1?.entitlements||[]])}
   function quote(s,revision,fields){
    if(!integer(revision))return null;
    const q=Object.freeze({...fields});issued.set(q,{s,revision,snap:snapshot(s)});return q;
@@ -2943,7 +2961,7 @@ window.MistwoodD=(()=>{
    if(d.misses!==PITY-1){const x=drawRandom();tier=x<.10?'rare':x<.40?'item':x<.75?'stars':'empty'}
    if(tier==='rare'){
     const r=weighted(rare);requireOK(playable(r));d.misses=0;
-    if(d.rareOwned.includes(r.id)){t.bank=safeSum(t.bank,DUP);return {tier,duplicate:true,stars:DUP,rare:r.id,label:r.label}}
+    if(ownsRare(t,r.id)){t.bank=safeSum(t.bank,DUP);return {tier,duplicate:true,stars:DUP,rare:r.id,label:r.label}}
     d.rareOwned.push(r.id);return {tier,rare:r.id,label:r.label,duplicate:false}
    }
    d.misses++;
@@ -3007,6 +3025,7 @@ window.MistwoodD=(()=>{
    }catch{return {ok:false,code:'invalid-or-insufficient'}}
   }
   function routeOK(r,keys,challenge){
+   if(r.type==='p1')return false; // actual existing P1 pool owns play grants; no new deterministic reward route
    if(r.type==='achievement')return keys.includes(r.key);
    return !!challenge&&challenge.won&&challenge.stage===r.stage&&(!r.requireRoute||challenge.lit);
   }
@@ -3021,25 +3040,51 @@ window.MistwoodD=(()=>{
     d.moon+=a.amount;result.moon+=a.amount;if(once)d.claims.push(a.id)
    };
    for(const a of achievementAwards)if(newKeys.includes(a.badge))grantMoon(a,true);
-   if(challenge?.won)for(const a of challengeAwards)if(challenge.stage===a.stage&&(!a.requireRoute||challenge.lit))grantMoon(a,a.once);
+   if(challenge?.won)for(const a of challengeAwards)if(challenge.stage===a.stage&&(!a.requireRoute||challenge.lit)){
+    const split=challengeAwards.some(b=>b.stage===a.stage&&b.once!==a.once);
+    if(!split||challenge.first===a.once)grantMoon(a,a.once);
+   }
    for(const r of rare)if(playable(r)&&!d.rareOwned.includes(r.id)&&routeOK(r.route,newKeys,challenge)){d.rareOwned.push(r.id);result.rare.push(r.id)}
    if(result.moon||result.rare.length||result.consumed){s.economy=clean(d);return result}
    return null;
   }
   const settleStory=(s,g,keys)=>settlement(s,g,keys,null);
-  const settleChallenge=(s,g,won,lit)=>settlement(s,g,[],{won:won===true&&g.state==='win'&&g.runSpec?.mode==='challenge',lit:lit===true,stage:g.stageId});
+  const settleChallenge=(s,g,won,lit,first)=>settlement(s,g,[],{won:won===true&&g.state==='win'&&g.runSpec?.mode==='challenge',lit:lit===true,stage:g.stageId,first:first===true});
   return Object.freeze({config:cfg,rates,cost:COST,exchangeRate:RATE,pity:PITY,duplicateStars:DUP,starMin:MINSTAR,starMax:MAXSTAR,maxBalance:MAX,
    empty,clean,wallet,getItem,getCosmetic,compatible,drawReady,ownsRare,quoteExchange,quoteDraw,quoteItem,previewCosmetic,quoteCosmetic,execute,reserve,takeEffect,refund,settleStory,settleChallenge});
  }
  const PRODUCTION=frozen({
   // No amount, rare identity/route, item prices/effects, approved cosmetic or
   // star-range distribution has been specified beyond V05-V08's bounds.
-  challengeAwards:[],achievementAwards:[],rare:[],items:[],cosmetics:[],starPolicy:null
+  challengeAwards:stages.flatMap(stage=>[
+   {approved:true,id:'moon-first-'+stage,label:'挑戰首通',stage,amount:2,once:true,requireRoute:false},
+   {approved:true,id:'moon-repeat-'+stage,label:'挑戰重複通關',stage,amount:1,once:false,requireRoute:false}
+  ]),
+  achievementAwards:[{"approved":true,"id":"moon-badge-first","label":"林間初試","badge":"first","amount":1},{"approved":true,"id":"moon-badge-hundred","label":"百獸退散","badge":"hundred","amount":1},{"approved":true,"id":"moon-badge-horde","label":"千軍過境","badge":"horde","amount":1},{"approved":true,"id":"moon-badge-guard","label":"迎擊前哨","badge":"guard","amount":1},{"approved":true,"id":"moon-badge-twins","label":"穿越雙關","badge":"twins","amount":1},{"approved":true,"id":"moon-badge-veteran","label":"林道巡守","badge":"veteran","amount":1},{"approved":true,"id":"moon-badge-firstEvo","label":"破繭","badge":"firstEvo","amount":1},{"approved":true,"id":"moon-badge-lastEvo","label":"月下蛻變","badge":"lastEvo","amount":1},{"approved":true,"id":"moon-badge-fork","label":"岔路相逢","badge":"fork","amount":1},{"approved":true,"id":"moon-badge-six","label":"六脈歸一","badge":"six","amount":1},{"approved":true,"id":"moon-badge-variety","label":"百川匯流","badge":"variety","amount":1},{"approved":true,"id":"moon-badge-nine","label":"九式皆通","badge":"nine","amount":1},{"approved":true,"id":"moon-badge-dash","label":"踏風行","badge":"dash","amount":1},{"approved":true,"id":"moon-badge-midnight","label":"夜巡者","badge":"midnight","amount":1},{"approved":true,"id":"moon-badge-dodge","label":"葉不沾衣","badge":"dodge","amount":1},{"approved":true,"id":"moon-badge-ghost","label":"穿霧無痕","badge":"ghost","amount":1},{"approved":true,"id":"moon-badge-travel","label":"三靈同行","badge":"travel","amount":1},{"approved":true,"id":"moon-badge-kit","label":"行囊滿載","badge":"kit","amount":1},{"approved":true,"id":"moon-badge-victory","label":"長夜破曉","badge":"victory","amount":1},{"approved":true,"id":"moon-badge-bosses","label":"三戰三捷","badge":"bosses","amount":1},{"approved":true,"id":"moon-badge-elements","label":"三色曙光","badge":"elements","amount":1},{"approved":true,"id":"moon-badge-champion","label":"霧森守護者","badge":"champion","amount":1},{"approved":true,"id":"moon-badge-bare","label":"輕裝遠行","badge":"bare","amount":1},{"approved":true,"id":"moon-badge-radiant","label":"滿月歸途","badge":"radiant","amount":1}],
+  rare:[
+   {approved:true,id:'rare-lei',label:'雷咚咚',friendId:'rare-lei',slot:12,drawWeight:1,route:{type:'p1',key:'drop-01'}},
+   {approved:true,id:'rare-wu',label:'霧嘟嘟',friendId:'rare-wu',slot:13,drawWeight:1,route:{type:'p1',key:'drop-02'}},
+   {approved:true,id:'rare-sj',label:'石捲捲',friendId:'rare-sj',slot:14,drawWeight:1,route:{type:'p1',key:'drop-03'}}
+  ],
+  items:[
+   {approved:true,id:'courage-bell',label:'勇氣鈴',price:180,purchaseQuantity:1,drawQuantity:null,drawWeight:null,effect:{kind:'damage',multiplier:1.15}},
+   {approved:true,id:'gale-leaf',label:'疾風葉',price:180,purchaseQuantity:1,drawQuantity:null,drawWeight:null,effect:{kind:'attack-speed',multiplier:1.15}},
+   {approved:true,id:'guard-shell',label:'守護殼',price:250,purchaseQuantity:1,drawQuantity:null,drawWeight:null,effect:{kind:'shield',uses:1}},
+   {approved:true,id:'dew-bottle',label:'甘露瓶',price:220,purchaseQuantity:1,drawQuantity:null,drawWeight:null,effect:{kind:'heal',fraction:.30,trigger:'after-hit',atFraction:.30}}
+  ],
+  cosmetics:[
+   {approved:true,id:'trial-lamp',label:'營地燈罩',category:'regular',currency:'stars',price:280},
+   {approved:true,id:'mist-scarf',label:'霧色圍巾',category:'regular',currency:'stars',price:200},
+   {approved:true,id:'pinecone-pendant',label:'松果吊飾',category:'regular',currency:'stars',price:200},
+   {approved:true,id:'gold-hat',label:'金邊帽飾',category:'rare',currency:'moon',price:2},
+   {approved:true,id:'starlight-shawl',label:'星光披肩',category:'rare',currency:'moon',price:3}
+  ],starPolicy:'uniform-integer'
  });
  return create(PRODUCTION,{
   // A later approved character mapping must explicitly integrate playable
   // acquisition; merely having a picture or a name is never sufficient.
   rareReady:r=>window.MistwoodC?.rareGrantReady?.(r.id,r.friendId,r.slot)===true,
+  rareOwned:(s,id)=>window.MistwoodC?.viaPlay(s,id)===true,
   cosmeticReady:(o,friendId,s)=>window.MistwoodC?.owned(s,friendId)===true&&window.MistwoodC?.compatible(window.MistwoodC?.getOffer(o.id),friendId)===true
  });
 })();
@@ -3131,10 +3176,13 @@ window.MistwoodD=(()=>{
     // C is additive only in the isolated test namespace. Never interpret
     // foreign/formal imports as collection progress.
     if(boostCap!==5)check(x.collection===undefined);
+    if(boostCap!==5)check(x.economy===undefined&&x.appearance===undefined);
+    s.economy=MistwoodD.clean(x.economy);
+    if(x.appearance!==undefined&&x.appearance!==null){
+      const f=MistwoodC.friend(x.appearance);check(!!f?.line&&f.family===s.chosen&&MistwoodC.owned(s,f.id));s.appearance=f.id;
+    }
     s.collection=MistwoodC.clean(x.collection,s);
     MistwoodC.sync(s);
-    if(boostCap!==5)check(x.economy===undefined);
-    s.economy=MistwoodD.clean(x.economy);
     return s;
   }
   function decode(str,file=false){
@@ -3171,7 +3219,7 @@ window.MistwoodD=(()=>{
   }
   const trouble=()=>['broken','conflict','fail','session'].includes(status);
   function install(data){
-    window.save=data;Journal.ensure();window.chosen=save.chosen;
+    window.save=data;Journal.ensure();window.chosen=MistwoodC.chosenSlot(save);
   }
   function recoverD(){
     if(!save.economy?.reservation)return true;
@@ -4390,7 +4438,7 @@ window.Vertical=(()=>{
       p.hp=Math.max(0,p.hp-amount);p.ifr=.75;p.slow=slow;
       fx('text',p.x,p.y-32,17,'#ff868b',.75,'−'+amount,0,-45);sparks(p.x,p.y,'#ff8e96',7);
       window.MistwoodMotion?.hurt(p,g.time);g.onEvent('hurt');
-      if(dEffect?.kind==='heal'&&!dSpent&&p.hp>0&&p.hp<=p.maxhp*dEffect.atFraction){dSpent=true;heal(Math.floor(p.maxhp*dEffect.fraction));g.onEvent('oneUseHeal')}
+      if(dEffect?.kind==='heal'&&!dSpent&&p.hp>0&&p.hp<p.maxhp*dEffect.atFraction){dSpent=true;heal(Math.floor(p.maxhp*dEffect.fraction));g.onEvent('oneUseHeal')}
       if(p.hp>0&&p.hp<p.maxhp*.3&&activate(5))heal(20);
       if(p.hp===0&&item===8&&!g.revived){
         g.revived=true;p.ifr=2;p.slow=0;heal(Math.ceil(p.maxhp/2));
@@ -5826,13 +5874,21 @@ const alt=()=>save.alt[initial()];
 const other=()=>g.attackType===Types.main[initial()]?alt():Types.main[initial()];
 const withType=(t,word='')=>icon(emblem[t])+word+Vertical.type(t);
 const custom=(i=chosen,tier=0)=>{
+  if(MistwoodC.bySlot(i)?.line||MistwoodC.bySlot(i)?.displayOnly)return null;
   // The rescue companion keeps its base appearance through both skill upgrades.
   if(i===9)return 'M1-A';
   for(let k=tier+1;k>=1;k--){const code='H'+(i+1)+'-'+k;if(Pics.get(code))return code}
   return null;
 };
-const heroName=(i=chosen,t=0)=>Vertical.artName(i,t)||Pics.name(custom(i,t))||(i===9?'小霧鼠':baseNames[i%3]);
+const heroName=(i=chosen,t=0)=>{
+ const f=MistwoodC.bySlot(i);if(f?.displayOnly)return f.name;
+ if(f?.line)return window.MistwoodArt?.variantName(f.line,Math.min(t,2),t===3?'active':'ready')||f.name;
+ return Vertical.artName(i,t)||Pics.name(custom(i,t))||(i===9?'小霧鼠':baseNames[i%3]);
+};
 function getHero(i,tier=0,motion=0,form=tier){
+  const f=MistwoodC.bySlot(i);
+  if(f?.displayOnly)return window.MistwoodArt.bearCompanion();
+  if(f?.line)return window.MistwoodArt.variant(f.line,Math.min(form,2),form===3?'active':'ready')||spiritSprite(f.family,tier,motion);
   const code=custom(i,tier);
   return (code&&Pics.get(code))||window.MistwoodArt?.hero(i,form)||(i===9?foeSprite(0,motion):spiritSprite(i%3,tier,motion));
 }
@@ -5858,7 +5914,9 @@ function norm(){
 norm();
 function choose(i){
   if(g||!heros.includes(i))return;
-  chosen=i;save.chosen=i;persist();refreshHero();tone([480,655,565][initial()]);
+  chosen=i;const f=MistwoodC.bySlot(i);
+  if(f?.line){save.chosen=f.family;save.appearance=f.id}else{save.chosen=i;delete save.appearance}
+  persist();refreshHero();tone([480,655,565][initial()]);
   if(!save.lowFx&&!window.MistwoodMotion?.quiet())$('hero').animate?.([{translate:'0 0'},{translate:'0 -3%'},{translate:'0 0'}],{duration:220});
 }
 window.refreshHero=()=>{
@@ -5866,6 +5924,7 @@ window.refreshHero=()=>{
   heros=[0,1,2];
   for(let i=3;i<9;i++)if(Pics.get('H'+(i+1)+'-1'))heros.push(i);
   if(save.rescues>=3)heros.push(9);
+  for(const f of MistwoodC.friends)if(f.line&&MistwoodC.selectable(save,f))heros.push(f.slot);
   if(!heros.includes(chosen)){if(chosen>=3&&!loaded)return;chosen=0}
   $('portraits').replaceChildren();
   for(const i of heros){
@@ -5898,7 +5957,7 @@ function stageMenu(){
     selectedStage=P1Stages.canSelect(save,selectedStage);
     dialog('選擇闖關地區',P1Stages.view(save,selectedStage));
   }else{
-    dialog('選擇挑戰地區','<p>先完成該地區的闖關，才能挑戰。目標：限時存活。各區沿用既有首領登場時間；時間到仍存活即成功，不打首領。獨立紀錄，月露與其他挑戰獎勵等 D 批接入。</p><div class="jItems">'+P1Stages.all().map((v,i)=>{
+    dialog('選擇挑戰地區','<p>先完成該地區的闖關，才能挑戰。目標：限時存活。各區沿用既有首領登場時間；時間到仍存活即成功，不打首領。獨立紀錄，挑戰每區首通得 2 月露，之後每次勝利得 1 月露。</p><div class="jItems">'+P1Stages.all().map((v,i)=>{
       const open=MistwoodB.available(save,'challenge',v.id),record=save.challenge?.records?.[v.id+':'+selectedDifficulty+':survive'];
       return '<div class="jItem"><b>'+P1Stages.label(v.id)+'</b><p>存活 '+fmt(v.bossAt)+'　·　'+(record?'成功 '+record.wins+' / '+record.runs+' 局，最長 '+fmt(record.bestSec):'沒有挑戰紀錄')+'</p><button class="stagePick" id="stagePick'+i+'" '+(!open?'disabled':'')+'>'+(!open?'先完成闖關':selectedStage===v.id?'目前選擇':'選擇')+'</button></div>';
     }).join('')+'</div>');
@@ -5945,31 +6004,31 @@ function cCollection(tab='album',focus=null,preview=null){
  if(!writable)body+='<p class="cNote">本頁無安全儲存權限，可瀏覽，暫不變更衣櫃或稱號。</p>';
  if(tab==='album'){
   const total=C.friends.length,got=C.countOwned(save),n=C.rate(save)*100;
-  body+='<div class="cIntro"><b>朋友相簿 '+got+' / '+total+'</b><p>先認識牠、帶牠回營地，再一起闖關解開小祕密。擁有與出戰分開；只認實際取得記錄。</p><p>現有四位全部收集：可重複取得的闖關星砂 +5%（向下取整，不含成就、首局禮）；目前 +'+n+'%。</p></div><div class="cAlbum">';
+  body+='<div class="cIntro"><b>朋友相簿 '+got+' / '+total+'</b><p>先認識牠、帶牠回營地，再一起闖關解開小祕密。擁有與出戰分開；只認實際取得記錄。</p><p>原有四位開局／救援夥伴全部收集：可重複取得的闖關星砂 +5%（向下取整，不含成就、首局禮）；目前 +'+n+'%。</p></div><div class="cAlbum">';
   for(const a of C.friends){
    const stage=C.stage(save,a.id),forms=c.forms[a.id]||[],has=C.owned(save,a.id),active=has&&chosen===a.slot;
    body+='<article class="cFriend"><canvas id="cPortrait'+a.slot+'" width="128" height="128" aria-label="'+(stage?cName(a):'未發現朋友')+'"></canvas><div><b>'+(stage?cName(a):'尚未見過的朋友')+'</b><small>'+a.hint+'</small><div class="cSteps">'+['見過','叫醒','小祕密'].map((x,i)=>'<span class="'+(stage>i?'done':'')+'">'+(stage>i?'✓ ':'')+x+'</span>').join('')+'</div>'+
-    '<p>'+(stage===3?a.secret:has?'帶牠完成一次闖關，就能解開小祕密。':stage===1?'救援記錄：'+Math.min(3,save.rescues)+' / 3':'在森林冒險時遇到牠。')+'</p>'+
-    (has?'<small>本版實戰見過型態 '+forms.length+' / 4</small><div class="cActions"><button id="cChoose'+a.slot+'" '+(active?'disabled':'')+'>'+(active?'目前出戰':'設為出戰')+'</button><button id="cDress'+a.slot+'">看四態／衣櫃</button></div>':'')+'</div></article>';
+    '<p>'+(a.displayOnly&&has?a.secret:stage===3?a.secret:has?'帶牠完成一次闖關，就能解開小祕密。':stage===1?'救援記錄：'+Math.min(3,save.rescues)+' / 3':'在森林冒險時遇到牠。')+'</p>'+
+    (has&&a.displayOnly?'<small>已取得・相簿展示</small>':has?'<small>本版實戰見過型態 '+forms.length+' / 4</small><div class="cActions"><button id="cChoose'+a.slot+'" '+(active?'disabled':'')+'>'+(active?'目前出戰':'設為出戰')+'</button><button id="cDress'+a.slot+'">看四態／衣櫃</button></div>':'')+'</div></article>';
   }
-  body+='</div><p class="cNote">首通／成就／重刷的獎勵欄位尚未配對定版新角色，原取得紀錄照存，不灌入圖鑑或自動出戰。本機匯入圖亦非取得證據。</p><button id="cAcq">查看取得欄位</button>';
+  body+='</div><p class="cNote">首通呼嚕熊收入相簿；三線異色可由重刷或探索取得，收集與出戰分開。未定版欄位保留原紀錄，本機匯入圖不是取得證據。</p><button id="cAcq">查看取得欄位</button>';
   dialog('朋友相簿',body,'cPanel');
   for(const a of C.friends){
    const cv=$('cPortrait'+a.slot);
    if(C.stage(save,a.id))paint(cv,displayHero(a.slot));
    else {const ctx=cv.getContext('2d');ctx.fillStyle='#263a4d';ctx.beginPath();ctx.arc(64,64,48,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ffdda1';ctx.font='bold 50px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('?',64,66)}
-   if(C.owned(save,a.id)){
+   if(C.selectable(save,a)){
     cBind('cChoose'+a.slot,()=>{if(C.owned(save,a.id)&&heros.includes(a.slot)){choose(a.slot);cCollection('album')}});
     cBind('cDress'+a.slot,()=>cCollection('wardrobe',a.id));
    }
   }
   cBind('cAcq',()=>Journal.open(3));
  }else if(tab==='wardrobe'){
-  const valid= C.owned(save,f.id)?f:C.friends[0];
+  const valid= C.selectable(save,f)?f:C.friends[0];
   const current=c.wardrobe.equipped[valid.id]||{};
   const sample=C.getOffer(preview);
-  body+='<div class="cIntro"><b>'+valid.name+'・四態預覽</b><p>外觀僅改畫面，所有戰鬥數值為 0。四個型態都相容且美術核准的外觀才可裝備。可先預覽再選；外觀商店僅販售已核准四態圖資，不會在衣櫃預覽扣貨幣。</p></div><div class="cFriendPick">'+C.friends.filter(a=>C.owned(save,a.id)).map(a=>'<button id="cFriend'+a.slot+'" aria-pressed="'+(a.id===valid.id)+'">'+a.name+'</button>').join('')+'</div>'+
-  '<div class="cForms">'+C.formNames.map((name,i)=>'<figure><canvas width="192" height="192" id="cForm'+i+'" aria-label="'+valid.name+' '+name+'"></canvas><figcaption>'+name+(i===3?(custom(valid.slot,2)?'（本機圖沿用第三態）':window.MistwoodArt?.hero(valid.slot,3)?'':'（原型示意，正式滿燈圖待交）'):valid.slot===9&&i>0?'（既有外形不變）':'')+'</figcaption></figure>').join('')+'</div>'+
+  body+='<div class="cIntro"><b>'+valid.name+'・四態預覽</b><p>外觀僅改畫面，所有戰鬥數值為 0。四個型態都相容且美術核准的外觀才可裝備。可先預覽再選；外觀商店僅販售已核准四態圖資，不會在衣櫃預覽扣貨幣。</p></div><div class="cFriendPick">'+C.friends.filter(a=>C.selectable(save,a)).map(a=>'<button id="cFriend'+a.slot+'" aria-pressed="'+(a.id===valid.id)+'">'+a.name+'</button>').join('')+'</div>'+
+  '<div class="cForms">'+C.formNames.map((name,i)=>'<figure><canvas width="192" height="192" id="cForm'+i+'" aria-label="'+valid.name+' '+name+'"></canvas><figcaption>'+name+(i===3?(custom(valid.slot,2)?'（本機圖沿用第三態）':(valid.line||window.MistwoodArt?.hero(valid.slot,3))?'':'（原型示意，正式滿燈圖待交）'):valid.slot===9&&i>0?'（既有外形不變）':'')+'</figcaption></figure>').join('')+'</div>'+
   '<div class="cIntro"><b>目前穿戴：'+(Object.values(current).map(id=>C.getOffer(id)?.label).filter(Boolean).join('、')||'原裝')+'</b><p>已持有 '+c.wardrobe.owned.length+' 件外觀・持有不等於穿戴。預覽不增加持有或稱號。</p></div><div class="cActions"><button id="cBase" aria-pressed="'+(!sample)+'">原裝預覽</button><button id="cSample" aria-pressed="'+(sample?.previewOnly===true)+'">星紋定位樣板（試戴）</button></div>'+
   '<p class="cNote">定位樣板只示範四態共用圖層與錨點，並非定版美術。未核准、不可購買或裝備、不會入庫。</p><button id="cShopGate">外觀商店・查看／預覽</button>'+
   C.art.filter(o=>!o.previewOnly).map((o,i)=>'<article class="cOffer"><b>'+o.label+'</b><p>'+(C.compatible(o,valid.id)?'四態相容':'不相容／待核准')+'</p><button id="cPreview'+i+'">預覽</button><button id="cEquip'+i+'" '+(!writable||!C.compatible(o,valid.id)||!c.wardrobe.owned.includes(o.id)?'disabled':'')+'>確認裝備</button></article>').join('')+
@@ -5979,7 +6038,7 @@ function cCollection(tab='album',focus=null,preview=null){
    const cv=$('cForm'+i),base=getHero(valid.slot,Math.min(i,2),0,i),layers=sample&&C.completeLayers(sample)?[{...sample.formLayers[i],slot:sample.slot}]:[];
    C.compose(cv,base,layers);
   }
-  for(const a of C.friends.filter(a=>C.owned(save,a.id)))cBind('cFriend'+a.slot,()=>cCollection('wardrobe',a.id));
+  for(const a of C.friends.filter(a=>C.selectable(save,a)))cBind('cFriend'+a.slot,()=>cCollection('wardrobe',a.id));
   cBind('cSample',()=>cCollection('wardrobe',valid.id,'anchor-sample'));
   cBind('cShopGate',()=>dCosmetics(valid.id));
   cBind('cBase',()=>cCollection('wardrobe',valid.id,null));
@@ -6025,8 +6084,8 @@ function dWallet(){
   if(!cLive())return;
   const D=MistwoodD,b=dBal(),write=dAvailable(),max=Math.min(Math.floor(save.bank/D.exchangeRate),D.maxBalance-b.moon);
   dialog('月露帳本・商店','<div class="saveCard"><b>星砂 '+save.bank+'　月露 '+b.moon+'</b><p>都是遊戲內貨幣，沒有現金購買、沒有倒數或每日上限。</p></div>'+
-    '<p>月露可由遊玩獎勵、成就與星砂兌換取得。挑戰及成就的具體月露獎額尚待裁定，目前不預發。</p>'+
-    (!D.drawReady()&&!D.config.cosmetics.some(o=>o.currency==='moon')?'<p class="saveAlert">目前沒有可使用月露的已核准獎品或商品；可以先保留星砂，等開放再兌換。</p>':'')+
+    '<p>月露可由遊玩獎勵、成就與星砂兌換取得。挑戰每區首通 2 月露、重複通關 1 月露；成就首次達成各 1 月露。</p>'+
+    (!D.drawReady()&&!D.config.cosmetics.some(o=>o.currency==='moon'&&MistwoodC.friends.some(f=>D.compatible(o,f.id,save)))?'<p class="saveAlert">目前沒有可使用月露的已核准獎品或商品；可以先保留星砂，等開放再兌換。</p>':'')+
     '<div class="jItem"><b>星砂 → 月露</b><p>100 星砂 = 1 月露；只限整數、單向、不可反兌。</p><label for="dExchangeCount">要兌幾顆月露</label><input id="dExchangeCount" type="number" inputmode="numeric" step="1" min="1" max="'+Math.max(1,max)+'" value="1" style="max-width:100%;min-height:44px"><button id="dExchange" '+(!write||max<1?'disabled':'')+'>查看兌換明細</button></div>'+
     (b.reservation?'<p class="saveAlert">有一件未完成局的道具等待退回。先確保安全存檔，退回後才能交易。</p><button id="dRefund" '+(!dWriter()?'disabled':'')+'>重試退回</button>':'')+
     '<div class="saveGrid"><button id="dDraw">草叢探索（可選）</button><button id="dItems">一次性道具</button><button id="dCosmetics">外觀商店</button><button id="dBack">回星砂工坊</button></div>'+
@@ -6035,7 +6094,7 @@ function dWallet(){
     const text=String($('dExchangeCount').value??'').trim();
     if(!/^\d+$/.test(text)){toast('請輸入整數月露數量。');return}
     const q=D.quoteExchange(save,Number(text),Progress.revision);if(!q){toast('星砂不足、數量不合法，或尚有等待退回的道具。');return}
-    dConfirm('確認兌換','<p>將使用 <b>'+q.cost+' 星砂</b>，取得 <b>'+q.count+' 月露</b>。兌換不可反向，取消完全不扣款。</p>'+(!D.drawReady()&&!D.config.cosmetics.some(o=>o.currency==='moon')?'<p>月露目前沒有可消費的已核准內容；你也可以取消、先保留星砂。</p>':''),q,dWallet,()=>{dWallet();toast('月露已兌換。')});
+    dConfirm('確認兌換','<p>將使用 <b>'+q.cost+' 星砂</b>，取得 <b>'+q.count+' 月露</b>。兌換不可反向，取消完全不扣款。</p>'+(!D.drawReady()&&!D.config.cosmetics.some(o=>o.currency==='moon'&&MistwoodC.friends.some(f=>D.compatible(o,f.id,save)))?'<p>月露目前沒有可消費的已核准內容；你也可以取消、先保留星砂。</p>':''),q,dWallet,()=>{dWallet();toast('月露已兌換。')});
   });
   dNav('dRefund',()=>{const r=D.refund(save,null,dWriter,persist);dWallet();toast(r.ok?'已退回未完成局的道具。':dMsg(r))});
   dNav('dDraw',dDraw);dNav('dItems',dItems);dNav('dCosmetics',()=>dCosmetics());dNav('dBack',()=>workshop());
@@ -6044,9 +6103,9 @@ function dDraw(){
   if(!cLive())return;
   const D=MistwoodD,b=dBal(),ready=D.drawReady(),pay=ready&&dAvailable()&&b.moon>=D.cost,guaranteed=b.misses===9;
   dialog('草叢探索・可選活動','<p>每次使用 3 月露，三叢任選一叢，三者機率完全相同。不會顯示未選的結果。</p>'+
-    '<div class="saveCard"><b>一般配率</b><p>稀有夥伴 10%<br>一次性道具 30%<br>50–100 星砂 35%<br>空 25%</p><p>連續9次沒有稀有級，第10次稀有級100%；稀有級後重新計算。重複已取得稀有夥伴自動換150星砂。稀有夥伴也保留成就或挑戰的非抽選取得路徑。</p></div>'+
+    '<div class="saveCard"><b>一般配率</b><p>稀有夥伴 10%<br>一次性道具 30%<br>50–100 星砂 35%<br>空 25%</p><p>連續9次沒有稀有級，第10次稀有級100%；稀有級後重新計算。重複已取得稀有夥伴自動換150星砂。三線異色也可由對應關卡重刷取得，探索不是必須。</p></div>'+
     '<p>目前月露 '+b.moon+'；保底紀錄 '+b.misses+' / 9。'+(guaranteed?'此回合若開放，配率為稀有級100%、其餘0%。':'目前適用一般配率。')+'</p>'+
-    (!ready?'<p class="saveAlert">獎池、玩法取得路徑、道具數量及星砂區間取值方式尚未核准，探索整體暫不開放，現在不會扣月露。</p>':'')+
+    (!ready?'<p class="saveAlert">一次性道具抽中後的內部配率與數量尚待核准，探索暫不收費。三線異色仍可由對應關卡重刷取得。</p>':'')+
     '<div class="grid">'+[0,1,2].map(i=>'<button id="dBush'+i+'" class="card" '+(!pay?'disabled':'')+'><b>草叢 '+(i+1)+'</b><span>任一草叢同機率</span></button>').join('')+'</div><p>完全可略過，不影響通關，也沒有倒數。</p><button id="dDrawBack">回帳本</button>');
   [0,1,2].forEach(i=>dNav('dBush'+i,()=>{
     const q=D.quoteDraw(save,i,Progress.revision);if(!q){dDraw();return}
@@ -6069,13 +6128,13 @@ function dItems(){
 }
 function dCosmetics(friendId=null){
   if(!cLive())return;
-  const D=MistwoodD,C=MistwoodC,who=C.owned(save,friendId)?C.friend(friendId):C.friends[0],list=D.config.cosmetics;
+  const D=MistwoodD,C=MistwoodC,who=C.selectable(save,C.friend(friendId))?C.friend(friendId):C.friends[0],list=D.config.cosmetics;
   const owned=save.collection?.wardrobe?.owned||[];
   dialog('外觀商店・零戰力','<p>一般外觀使用星砂，稀有外觀使用月露。直接購買、不靠抽選。外觀不影響任何戰鬥數值；每件須有四種型態相容圖層。</p>'+
-    '<p>星砂 '+save.bank+'　月露 '+dBal().moon+'</p><div class="cFriendPick">'+C.friends.filter(f=>C.owned(save,f.id)).map(f=>'<button id="dFashionFriend'+f.slot+'" aria-pressed="'+(f.id===who.id)+'">'+dEsc(f.name)+'</button>').join('')+'</div>'+
-    (!list.length?'<p class="cNote">正式商品、價錢、稀有度及四態圖層尚待核准。本頁不販售、不扣貨幣。</p>':list.map((o,i)=>'<article class="jItem"><b>'+dEsc(o.label)+'</b><p>'+o.price+(o.currency==='moon'?' 月露':' 星砂')+' · '+(owned.includes(o.id)?'已持有':D.compatible(o,who.id,save)?'四態相容':'不相容／未核准')+'</p><button id="dFashion'+i+'" '+(!D.compatible(o,who.id,save)?'disabled':'')+'>四態預覽</button></article>').join(''))+
+    '<p>星砂 '+save.bank+'　月露 '+dBal().moon+'</p><div class="cFriendPick">'+C.friends.filter(f=>C.selectable(save,f)).map(f=>'<button id="dFashionFriend'+f.slot+'" aria-pressed="'+(f.id===who.id)+'">'+dEsc(f.name)+'</button>').join('')+'</div>'+
+    (!list.length?'<p class="cNote">正式商品、價錢、稀有度及四態圖層尚待核准。本頁不販售、不扣貨幣。</p>':list.map((o,i)=>'<article class="jItem"><b>'+dEsc(o.label)+'</b><p>'+o.price+(o.currency==='moon'?' 月露':' 星砂')+' · '+(owned.includes(o.id)?'已持有':D.compatible(o,who.id,save)?'四態相容':'準備中／未核准相容圖層')+'</p><button id="dFashion'+i+'" '+(!D.compatible(o,who.id,save)?'disabled':'')+'>四態預覽</button></article>').join(''))+
     '<div class="actions"><button id="dWardrobePreview">看現有定位樣板</button><button id="dFashionBack">回帳本</button></div>','cPanel');
-  C.friends.filter(f=>C.owned(save,f.id)).forEach(f=>dNav('dFashionFriend'+f.slot,()=>dCosmetics(f.id)));
+  C.friends.filter(f=>C.selectable(save,f)).forEach(f=>dNav('dFashionFriend'+f.slot,()=>dCosmetics(f.id)));
   list.forEach((o,i)=>dNav('dFashion'+i,()=>{
     const token=D.previewCosmetic(save,o.id,who.id,Progress.revision),art=C.getOffer(o.id);
     if(!token||!C.completeLayers(art))return;
@@ -6116,7 +6175,7 @@ function help(){
   $on('progressMenu',Progress.open);
 }
 window.applyProgress=()=>{
-  chosen=save.chosen;selectedStage=P1Stages.canSelect(save,selectedStage);$('stageSelect').textContent=P1Stages.label(selectedStage);norm();refreshSound();refreshHero();
+  chosen=MistwoodC.chosenSlot(save);selectedStage=P1Stages.canSelect(save,selectedStage);$('stageSelect').textContent=P1Stages.label(selectedStage);norm();refreshSound();refreshHero();
 };
 $on('help',help);
 function workshop(q=null){
@@ -6216,7 +6275,7 @@ function event(kind,data){
     case 'gameWin':Vertical.fxEvent(g,'gameWin');message('呼嚕熊笑到頭暈！',3);break;
     case 'gameMiss':message('動了動了！再玩一次',1.5);break;
     case 'evolve':g.p.types=defense();paint($('face'),heroSprite(g.p.tier,0));tone(785,.25);break;
-    case 'superStart':Vertical.fxEvent(g,'superStart');message(Vertical.artName(chosen,3)||'滿燈！',1.5);paint($('face'),heroSprite(2,0));break;
+    case 'superStart':Vertical.fxEvent(g,'superStart');message(heroName(chosen,3)||'滿燈！',1.5);paint($('face'),heroSprite(2,0));break;
     case 'superEnd':message('強化結束',1.2);paint($('face'),displayHero(chosen,g.p.tier,0,g.p.tier));break;
     case 'hurt':if(save.vibrate&&navigator.vibrate)navigator.vibrate(26);break;
     case 'warning':if(data!==g.bossAt)message('菁英快出現了！',2);break;
@@ -6383,7 +6442,7 @@ function finish(){
   cancelFrame();resetInput();
   if(g.runSpec?.mode==='challenge'){
     const r=MistwoodB.settle(save,g,persist),win=g.state==='win';
-    dialog(win?'挑戰成功':'挑戰未達標','<div class="center"><b>'+P1Stages.label(g.stageId)+' · '+MistwoodB.names[g.runSpec.difficulty]+' · 限時存活</b><p>'+fmt(g.time)+' / '+fmt(g.runSpec.limit)+'　·　擊倒 '+g.kills+'</p>'+(g.bRoute?'<p>亮路樣本：'+(MistwoodB.routeComplete(g)?'兩盞燈已連通':'尚未連通')+'（選做，不影響通關）</p>':'')+(r?.newTitles?.length?'<p>解鎖稱號：'+r.newTitles.map(id=>MistwoodC.title(id).name).join('、')+'</p>':'')+(r?.record?'<p>個人紀錄：成功 '+r.record.wins+' / '+r.record.runs+' 局；最長 '+fmt(r.record.bestSec)+'</p>':'')+'<p>挑戰紀錄獨立保存，不改闖關首通、星砂或救援。月露獎額依正式規格，未裁時不發。</p>'+dResultText(r?.d)+'</div>'+(g.bRoute?Vertical.trail(g):'')+(storageNotice()?'<p class="saveAlert" role="alert">進度還沒存好，請匯出備份。</p>':'')+'<div class="actions"><button id="homebtn">回營地</button><button id="retry" class="gold">再玩一次</button></div>','result',false);
+    dialog(win?'挑戰成功':'挑戰未達標','<div class="center"><b>'+P1Stages.label(g.stageId)+' · '+MistwoodB.names[g.runSpec.difficulty]+' · 限時存活</b><p>'+fmt(g.time)+' / '+fmt(g.runSpec.limit)+'　·　擊倒 '+g.kills+'</p>'+(g.bRoute?'<p>亮路樣本：'+(MistwoodB.routeComplete(g)?'兩盞燈已連通':'尚未連通')+'（選做，不影響通關）</p>':'')+(r?.newTitles?.length?'<p>解鎖稱號：'+r.newTitles.map(id=>MistwoodC.title(id).name).join('、')+'</p>':'')+(r?.record?'<p>個人紀錄：成功 '+r.record.wins+' / '+r.record.runs+' 局；最長 '+fmt(r.record.bestSec)+'</p>':'')+'<p>挑戰紀錄獨立保存，不改闖關首通、星砂或救援。每區首次挑戰成功得 2 月露，之後每次成功得 1 月露。</p>'+dResultText(r?.d)+'</div>'+(g.bRoute?Vertical.trail(g):'')+(storageNotice()?'<p class="saveAlert" role="alert">進度還沒存好，請匯出備份。</p>':'')+'<div class="actions"><button id="homebtn">回營地</button><button id="retry" class="gold">再玩一次</button></div>','result',false);
     $on('homebtn',camp);$on('retry',start);tone(win?860:330,.21);return;
   }
   const r=Journal.settle(g,chosen),win=g.state==='win',t=g.p.tier;

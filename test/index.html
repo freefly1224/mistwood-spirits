@@ -3067,10 +3067,10 @@ window.MistwoodD=(()=>{
    {approved:true,id:'rare-sj',label:'石捲捲',friendId:'rare-sj',slot:14,drawWeight:1,route:{type:'p1',key:'drop-03'}}
   ],
   items:[
-   {approved:true,id:'courage-bell',label:'勇氣鈴',price:180,purchaseQuantity:1,drawQuantity:null,drawWeight:null,effect:{kind:'damage',multiplier:1.15}},
-   {approved:true,id:'gale-leaf',label:'疾風葉',price:180,purchaseQuantity:1,drawQuantity:null,drawWeight:null,effect:{kind:'attack-speed',multiplier:1.15}},
-   {approved:true,id:'guard-shell',label:'守護殼',price:250,purchaseQuantity:1,drawQuantity:null,drawWeight:null,effect:{kind:'shield',uses:1}},
-   {approved:true,id:'dew-bottle',label:'甘露瓶',price:220,purchaseQuantity:1,drawQuantity:null,drawWeight:null,effect:{kind:'heal',fraction:.30,trigger:'after-hit',atFraction:.30}}
+   {approved:true,id:'courage-bell',label:'勇氣鈴',price:180,purchaseQuantity:1,drawQuantity:1,drawWeight:1,effect:{kind:'damage',multiplier:1.15}},
+   {approved:true,id:'gale-leaf',label:'疾風葉',price:180,purchaseQuantity:1,drawQuantity:1,drawWeight:1,effect:{kind:'attack-speed',multiplier:1.15}},
+   {approved:true,id:'guard-shell',label:'守護殼',price:250,purchaseQuantity:1,drawQuantity:1,drawWeight:1,effect:{kind:'shield',uses:1}},
+   {approved:true,id:'dew-bottle',label:'甘露瓶',price:220,purchaseQuantity:1,drawQuantity:1,drawWeight:1,effect:{kind:'heal',fraction:.30,trigger:'after-hit',atFraction:.30}}
   ],
   cosmetics:[
    {approved:true,id:'trial-lamp',label:'營地燈罩',category:'regular',currency:'stars',price:280},
@@ -6084,7 +6084,7 @@ function dWallet(){
   if(!cLive())return;
   const D=MistwoodD,b=dBal(),write=dAvailable(),max=Math.min(Math.floor(save.bank/D.exchangeRate),D.maxBalance-b.moon);
   dialog('月露帳本・商店','<div class="saveCard"><b>星砂 '+save.bank+'　月露 '+b.moon+'</b><p>都是遊戲內貨幣，沒有現金購買、沒有倒數或每日上限。</p></div>'+
-    '<p>月露可由遊玩獎勵、成就與星砂兌換取得。挑戰每區首通 2 月露、重複通關 1 月露；成就首次達成各 1 月露。</p>'+
+    '<p>月露可由遊玩獎勵、成就與星砂兌換取得。挑戰每區首通 2 月露、重複通關 1 月露；成就首次達成各 1 月露。已可使用月露探索草叢，稀有夥伴亦可由遊玩取得；稀有外觀準備中。</p>'+
     (!D.drawReady()&&!D.config.cosmetics.some(o=>o.currency==='moon'&&MistwoodC.friends.some(f=>D.compatible(o,f.id,save)))?'<p class="saveAlert">目前沒有可使用月露的已核准獎品或商品；可以先保留星砂，等開放再兌換。</p>':'')+
     '<div class="jItem"><b>星砂 → 月露</b><p>100 星砂 = 1 月露；只限整數、單向、不可反兌。</p><label for="dExchangeCount">要兌幾顆月露</label><input id="dExchangeCount" type="number" inputmode="numeric" step="1" min="1" max="'+Math.max(1,max)+'" value="1" style="max-width:100%;min-height:44px"><button id="dExchange" '+(!write||max<1?'disabled':'')+'>查看兌換明細</button></div>'+
     (b.reservation?'<p class="saveAlert">有一件未完成局的道具等待退回。先確保安全存檔，退回後才能交易。</p><button id="dRefund" '+(!dWriter()?'disabled':'')+'>重試退回</button>':'')+
@@ -6102,14 +6102,14 @@ function dWallet(){
 function dDraw(){
   if(!cLive())return;
   const D=MistwoodD,b=dBal(),ready=D.drawReady(),pay=ready&&dAvailable()&&b.moon>=D.cost,guaranteed=b.misses===9;
-  dialog('草叢探索・可選活動','<p>每次使用 3 月露，三叢任選一叢，三者機率完全相同。不會顯示未選的結果。</p>'+
-    '<div class="saveCard"><b>一般配率</b><p>稀有夥伴 10%<br>一次性道具 30%<br>50–100 星砂 35%<br>空 25%</p><p>連續9次沒有稀有級，第10次稀有級100%；稀有級後重新計算。重複已取得稀有夥伴自動換150星砂。三線異色也可由對應關卡重刷取得，探索不是必須。</p></div>'+
-    '<p>目前月露 '+b.moon+'；保底紀錄 '+b.misses+' / 9。'+(guaranteed?'此回合若開放，配率為稀有級100%、其餘0%。':'目前適用一般配率。')+'</p>'+
-    (!ready?'<p class="saveAlert">一次性道具抽中後的內部配率與數量尚待核准，探索暫不收費。三線異色仍可由對應關卡重刷取得。</p>':'')+
+  dialog('草叢探索・可選活動','<p>每次使用 3 月露，三叢任選一叢，三者機率完全相同。不會顯示未選的結果。三線異色可從遊玩取得，無須探索。</p>'+
+    '<div class="saveCard"><b>一般配率</b><p>稀有夥伴 10%<br>一次性道具 30%<br>50–100 星砂 35%<br>空 25%</p><p>一般抽中道具時，四品等權、各一件（一般單抽每品7.5%）；稀有三線在稀有級內等權。星砂50–100整數均等。</p><p>連續9次沒有稀有級，第10次稀有級100%；稀有級後重新計算。保底不保證新角：重複已取得稀有夥伴自動換150星砂。三線異色也可由對應關卡重刷取得，探索不是必須。</p></div>'+
+    '<p>目前月露 '+b.moon+'；保底紀錄 '+b.misses+' / 9。'+(guaranteed?'本次保底：稀有級100%、其餘0%；可能為已取得稀有。':'目前適用一般配率。')+'</p>'+
+    (!ready?'<p class="saveAlert">若任一獎項無法供應，草叢探索暫不收費。三線異色仍可由對應關卡重刷取得。</p>':'')+
     '<div class="grid">'+[0,1,2].map(i=>'<button id="dBush'+i+'" class="card" '+(!pay?'disabled':'')+'><b>草叢 '+(i+1)+'</b><span>任一草叢同機率</span></button>').join('')+'</div><p>完全可略過，不影響通關，也沒有倒數。</p><button id="dDrawBack">回帳本</button>');
   [0,1,2].forEach(i=>dNav('dBush'+i,()=>{
     const q=D.quoteDraw(save,i,Progress.revision);if(!q){dDraw();return}
-    dConfirm('確認探索草叢 '+(i+1),'<p>使用3月露，只開這一叢。'+(q.guaranteed?'本次稀有級100%。':'稀有10%、道具30%、星砂35%、空25%。')+'</p>',q,dDraw,r=>{
+    dConfirm('確認探索草叢 '+(i+1),'<p>使用3月露，只開這一叢。'+(q.guaranteed?'本次保底稀有級100%，可能為已取得稀有。':'稀有10%、道具30%、星砂35%、空25%。')+'</p>',q,dDraw,r=>{
       const x=r.result;const msg=x.tier==='rare'?(x.duplicate?'已持有，轉為150星砂。':'取得 '+dEsc(x.label)+'。'):x.tier==='item'?'取得 '+dEsc(x.label)+' ×'+x.qty+'。':x.tier==='stars'?'取得 '+x.stars+' 星砂。':'這叢沒有物品。';
       dialog('探索結果','<p>'+msg+'</p><p>剩餘月露 '+dBal().moon+'。</p><button id="dResultBack">回帳本</button>');dNav('dResultBack',dWallet);
     })

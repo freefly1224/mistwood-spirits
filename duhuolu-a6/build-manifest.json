@@ -1,0 +1,96 @@
+{
+  "edition": "A5_VS_ART_PARTIAL",
+  "version": "A5-art-v01",
+  "engine": "3.90.0",
+  "license": "MIT",
+  "fixtureOnly": true,
+  "contentReady": true,
+  "contentApproval": "Cards 171 / 174",
+  "contentSourceSha256": "e19c39d827782629b426c3f8981e5fc933ef6036ce23e9f0ff9454341c7a8c8d",
+  "assets": [
+    {
+      "path": "a5.js",
+      "bytes": 162337,
+      "gzipBytes": 57584,
+      "sha256": "d23c6848dfb7ff7928dcace3509d14ad660db03a53161c4e62c188f2731cf672"
+    },
+    {
+      "path": "assets/atlas.json",
+      "bytes": 3179,
+      "gzipBytes": 381,
+      "sha256": "d59bb760dd033dafc27ea7e37fa3ed03ca839822178f8163ce6a712c1205a7e4"
+    },
+    {
+      "path": "assets/atlas.png",
+      "bytes": 1889,
+      "gzipBytes": 1087,
+      "sha256": "bd70ca3b30303fc37d10c257337d2f3d0e07518af8900b77e8a7d8c5a9290f5e"
+    },
+    {
+      "path": "assets/card181-atlas.json",
+      "bytes": 5369,
+      "gzipBytes": 525,
+      "sha256": "ba9e9473ca5495933c66fa254aae4de1ee3dd2f5126fe4e13d36dd525974d6d8"
+    },
+    {
+      "path": "assets/card181-atlas.png",
+      "bytes": 856791,
+      "gzipBytes": 854307,
+      "sha256": "a508803725effd293e8760f4a2e70140924eb6be38492378f865e1884a60adba"
+    },
+    {
+      "path": "assets/card181-manifest.json",
+      "bytes": 8274,
+      "gzipBytes": 2087,
+      "sha256": "45003a7e5c1f6b9021dc8073d58a9645e3548c6a33ab3a9049a2774a139749a4"
+    },
+    {
+      "path": "assets/card181-terrain.png",
+      "bytes": 11094,
+      "gzipBytes": 11117,
+      "sha256": "cbd8741a9eccd24a5856d1b9764fffd63b8cfdece73cb81ff5785b9c0fac6082"
+    },
+    {
+      "path": "assets/manifest.json",
+      "bytes": 888,
+      "gzipBytes": 363,
+      "sha256": "9e2cf37132d6eb0863be70b321dd83639d23750541d08f211038f296df94d66a"
+    },
+    {
+      "path": "assets/terrain-graybox.png",
+      "bytes": 780,
+      "gzipBytes": 803,
+      "sha256": "4f32e4e35bf07fbb506ff5ffb0a1bf1996e2aa21e0862c31ec07b20fc0c89661"
+    },
+    {
+      "path": "assets/terrain.png",
+      "bytes": 780,
+      "gzipBytes": 803,
+      "sha256": "4f32e4e35bf07fbb506ff5ffb0a1bf1996e2aa21e0862c31ec07b20fc0c89661"
+    },
+    {
+      "path": "content/approved-v01.json",
+      "bytes": 73687,
+      "gzipBytes": 14247,
+      "sha256": "e19c39d827782629b426c3f8981e5fc933ef6036ce23e9f0ff9454341c7a8c8d"
+    },
+    {
+      "path": "index.html",
+      "bytes": 17028,
+      "gzipBytes": 5498,
+      "sha256": "32158af3b59657a6a452627ebdd963bd4e287b158e595343a44216c20328e7dd"
+    },
+    {
+      "path": "vendor/LICENSE.md",
+      "bytes": 1120,
+      "gzipBytes": 689,
+      "sha256": "080f3d5539e766bb556df5b8e86c4f5d581ece35c692b80956ca352b84d29134"
+    },
+    {
+      "path": "vendor/phaser.min.js",
+      "bytes": 1196122,
+      "gzipBytes": 316203,
+      "sha256": "e92ddef111ba42e92d316979c732311757093688ea1810591cb7aa2858eba7a7"
+    }
+  ]
+}

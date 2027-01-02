@@ -3964,7 +3964,7 @@ return {names,main,backup,attacks,mult,label,show:label,open,defaults:code=>base
 window.P1Config=Object.freeze({
   approved:false,
   superEvolution:Object.freeze({
-    enabled:true, requiredTier:2, crystalThreshold:144, durationSec:12,
+    enabled:true, requiredTier:2, crystalThreshold:144, durationSec:20,
     damageMultiplier:1.20, damageTakenMultiplier:0.80, moveMultiplier:1.05,
     cooldownSec:30, maxActivations:2
   })
@@ -4322,7 +4322,7 @@ window.Vertical=(()=>{
     Object.defineProperty(g,'trialAffinity',{get:()=>Object.freeze({kind:affinity,events:affinityEvents,remaining:affinity==='none'?0:Math.max(0,2-affinityEvents)})});
     
     g.lit=new Map();g.wood=Vertical.wood();g.volley=0;g.formSlot=0;g.formName=null;g.formAnchor=null;g.p1Fx={};g.p1Flowers=[];g.p1FlowerAt=-1;g.carryGroups=[];if(g.runSpec)g.bRoute=MistwoodB.makeRoute(g);
-    const superMode=window.SuperEvolution.create(window.P1Config.superEvolution,(event)=>{if(event==='superStart')window.MistwoodMotion?.evolve(p,g.time);g.onEvent(event)});
+    const superMode=window.SuperEvolution.create(window.P1Config.superEvolution,(event)=>{if(event==='superStart')window.MistwoodMotion?.evolve(p,g.time,true);g.onEvent(event)});
     Object.defineProperty(g,'superEvolution',{get:()=>superMode.snapshot(g.time)});
     // Never mutate the saved loadout. Each activated passive can fire once per run.
     const ready=new Set(powerNames.map((_,i)=>i).filter(i=>passives[i]).slice(0,2));
@@ -5071,7 +5071,7 @@ window.MistwoodArt=(()=>{
  const records=new WeakMap();
  const config=Object.freeze({breath:.025,lean:6*PI/180,bounce:2,attackSec:.18,attackSize:.055,
    hurtSec:.085,hurtSize:2.5,flashSec:.045,flashGap:.36,evolveSec:.34,evolveScale:.09,evolveFlashSec:.075,
-   fullGlowBase:.4,fullGlowDelta:.10,denseAt:64});
+   fullGlowBase:.55,fullGlowDelta:.10,denseAt:64});
  const clamp=(x,a,b)=>max(a,min(b,x));
  const quiet=()=>!!window.save?.lowFx||!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
  const get=(a)=>{let r=records.get(a);if(!r){r={lean:0,t:null,x:a.x,y:a.y,dx:0,dy:0,attack:null,hurt:-Infinity,evolve:-Infinity};records.set(a,r)}return r};
@@ -5081,7 +5081,19 @@ window.MistwoodArt=(()=>{
    const r=get(actor);r.attack={at:t,x:dx/d,y:dy/d};
  }
  function hurt(actor,t){if(actor&&Number.isFinite(t)){const r=get(actor);if(t-r.hurt>=config.flashGap)r.hurt=t}}
- function evolve(actor,t){if(actor&&Number.isFinite(t))get(actor).evolve=t}
+ function evolve(actor,t,fullLamp=false){
+   if(actor&&Number.isFinite(t)){const r=get(actor);r.evolve=t;
+     if(fullLamp)r.lamp={at:t,x:actor.x,y:actor.y};
+   }
+ }
+ // Reuse the existing .4s super accent envelope (100→160px, .48→0),
+ // only on actual full-lamp activation. No game data, timer, repeat or damage.
+ function fullLampPulse(actor,t,off){
+   const l=actor&&records.get(actor)?.lamp;
+   if(off||quiet()||!l||!Number.isFinite(t))return null;
+   const age=t-l.at;if(age<0||age>=.4)return null;
+   const q=age/.4;return {x:l.x,y:l.y,r:100+60*q,alpha:(1-q)*.48};
+ }
  function aim(actor,dx,dy){
    if(!actor)return;
    const r=get(actor),n=hypot(dx,dy);
@@ -5131,7 +5143,7 @@ window.MistwoodArt=(()=>{
      flash:max(flash,evoTint),frame:moving?+(step>0):0};
  }
  function glow(t,off){return off?config.fullGlowBase:config.fullGlowBase+config.fullGlowDelta*sin(t*tau/2.9)}
- window.MistwoodMotion=Object.freeze({config,quiet,attack,hurt,evolve,aim,pose,glow,identity});
+ window.MistwoodMotion=Object.freeze({config,quiet,attack,hurt,evolve,aim,pose,glow,fullLampPulse,identity});
 })();
 
 // Arena art in world pixels. The simulation owns every timer and hitbox.
@@ -5696,6 +5708,12 @@ window.MistwoodArt=(()=>{
     }
     const family=Math.floor(g.move/3);
     for(const b of g.bullets)if(!b.enemy&&near(b,30))shot(c,b,family);
+    // Single soft warm status ring, below player/labels and every priority warning.
+    // WeakMap observer was set by actual superStart, not by renderer or regular evolution.
+    const lamp=window.MistwoodMotion.fullLampPulse(g.p,t,motionOff);
+    if(lamp&&g.superEvolution?.phase==='active'){
+      c.save();c.globalAlpha=lamp.alpha;ring(c,lamp.x,lamp.y,lamp.r,'#ffe4a4');c.restore();
+    }
     player(c,g,t);
     if(Vertical.first(g))aStatusLabels(c,g,w,h,ox,oy);
     for(const b of g.bullets)if(b.enemy&&near(b,20))shot(c,b,family);
